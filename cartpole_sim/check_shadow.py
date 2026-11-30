@@ -32,19 +32,30 @@ from cartpole_env import load_policy_fn, A_MAX, THETA_OFFSET
 if len(sys.argv) < 2:
     raise SystemExit(__doc__)
 d = load_csv(sys.argv[1])
-policy = load_policy_fn()
-n = np.array(d["n"]); nn = np.array(d["nn"], dtype=float)
-diffs, used = [], 0
-for k in range(1, len(n)):
-    if n[k] != n[k - 1] + 1 or not np.isfinite(nn[k - 1]) or not np.isfinite(nn[k]):
-        continue                       # a lost packet breaks the previous-action chain
-    obs = [d["x"][k], d["v"][k], d["theta"][k], d["omega"][k], nn[k - 1]]
-    diffs.append(abs(policy(obs) - nn[k]))
-    used += 1
-diffs = np.array(diffs)
-print(f"{used} rows checked (telemetry must be streamed at 200 Hz)")
-print(f"largest difference {diffs.max():.2e}, typical {np.median(diffs):.2e}   "
-      f"{'PASS' if diffs.max() < 1e-3 else 'FAIL: see section 13.7 of the RL deploy guide'}")
+n = np.array(d["n"])
+nn = np.array(d.get("nn", [float("nan")] * len(n)), dtype=float)
+try:
+    policy = load_policy_fn()
+except FileNotFoundError:
+    policy = None
+if policy is None:
+    print("no policy_weights.npz here, so the network check is skipped (copy it from\n"
+          "instructor/trained_example/, or run export_policy.py); the zero error follows")
+elif not np.isfinite(nn).any():
+    print("no network suggestions in this log (run with --shadow), so the network check is\n"
+          "skipped; the zero error follows")
+else:
+    diffs, used = [], 0
+    for k in range(1, len(n)):
+        if n[k] != n[k - 1] + 1 or not np.isfinite(nn[k - 1]) or not np.isfinite(nn[k]):
+            continue                   # a lost packet breaks the previous-action chain
+        obs = [d["x"][k], d["v"][k], d["theta"][k], d["omega"][k], nn[k - 1]]
+        diffs.append(abs(policy(obs) - nn[k]))
+        used += 1
+    diffs = np.array(diffs)
+    print(f"{used} rows checked (telemetry must be streamed at 200 Hz)")
+    print(f"largest difference {diffs.max():.2e}, typical {np.median(diffs):.2e}   "
+          f"{'PASS' if diffs.max() < 1e-3 else 'FAIL: see section 13.7 of the RL deploy guide'}")
 
 # ---- the upright zero error, and how the suggestion compares with the PID
 t = np.array(d["t"]); th = np.array(d["theta"], dtype=float)
@@ -54,16 +65,19 @@ armed = np.array([str(m).strip().lower() == "pid" for m in d["mode"]]) & \
 idx = np.flatnonzero(armed)
 if len(idx) > 400:
     use = idx[(t[idx] - t[idx[0]]) > 2.0]          # skip the first 2 s after arming
-    use = use[np.isfinite(nn[use])]
     zero = float(np.mean(th[use]))
     print(f"\nupright zero error: {np.degrees(zero):+.2f} deg ({zero:+.4f} rad), "
           f"from {len(use) / 200:.0f} s of PID balancing")
     if abs(zero) > THETA_OFFSET:
         print(f"  LARGER than the {np.degrees(THETA_OFFSET):.1f} deg the network is trained for: it "
-              f"will lean and drift.\n  Set  #define THETA_TRIM {zero:.4f}f  in config.h, upload, "
-              f"and run this again (it should read near 0).")
+              f"will lean and drift.\n  Add {zero:+.4f} to THETA_TRIM in config.h (with THETA_TRIM 0: "
+              f"#define THETA_TRIM {zero:.4f}f),\n  upload, and run this again: it should read near 0.")
     else:
         print(f"  within the {np.degrees(THETA_OFFSET):.1f} deg the network is trained for")
+    use = use[np.isfinite(nn[use])]
+    if len(use) < 200:
+        use = None
+if len(idx) > 400 and use is not None:
     s_nn, s_pid = nn[use] * A_MAX, a_pid[use]
     corr = float(np.corrcoef(s_nn, s_pid)[0, 1])
     print(f"network vs PID: correlation {corr:.2f} (1 = same shape), steady offset "
@@ -73,7 +87,7 @@ if len(idx) > 400:
         print("  low correlation: the network reacts differently to what the PID sees. If the\n"
               "  export check above passed, the network was trained on states unlike these: see\n"
               "  'Balances in the simulation, fails on the real one' in the RL troubleshooting handout.")
-else:
+elif len(idx) <= 400:
     print("\nnot enough armed PID rows to measure the zero error (record at least 4 s)")
 
 import matplotlib
