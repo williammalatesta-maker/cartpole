@@ -3,6 +3,10 @@ fit_frequency.py: compare how the real and the simulated pendulum answer the
 cart's shaking in test_frequency.py (sim-to-real handout, "Frequency test").
 
     python fit_frequency.py logs/freq_real.csv logs/freq_sim.csv
+    python fit_frequency.py logs/freq_real.csv logs/freq_sim.csv --scene other_scene.xml
+
+Use the same --scene as test_frequency.py: the frequencies come from that
+model's natural frequency, so all three runs must use the same model.
 
 For each frequency it measures, in both logs:
   gain   how many degrees the pendulum swings per millimeter of cart motion
@@ -61,9 +65,14 @@ def answer(d, sched):
     return np.array(out)
 
 
+SCENE = "scene.xml"
+if "--scene" in sys.argv:
+    i = sys.argv.index("--scene")
+    SCENE = sys.argv[i + 1]
+    del sys.argv[i:i + 2]
 if len(sys.argv) < 3:
     raise SystemExit(__doc__)
-fn_model = natural_frequency()
+fn_model = natural_frequency(SCENE)
 sched, _ = schedule(fn_model)
 freqs = np.array([s[0] for s in sched])
 real, sim = answer(load_csv(sys.argv[1]), sched), answer(load_csv(sys.argv[2]), sched)
