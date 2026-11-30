@@ -2,7 +2,7 @@
 // Values marked "= cartpole.py" must match the simulation, or the
 // simulation stops predicting what the real cart-pole will do.
 // INSTRUCTOR COPY: set up for the reference cart-pole (HOME_END_X 0.156,
-// PEND_DIR -1). On any other cart-pole, use that cart's own values.
+// X_SOFT_LIMIT 0.135, PEND_DIR -1). On any other cart-pole, use its own values.
 #pragma once
 
 // ---------------- USB serial (the PC link) ----------------
@@ -72,7 +72,9 @@
                                      // -1: the reference cart-pole (30 Nov 2026)
 #define THETA_TRIM     0.0f          // rad, subtracted from theta: the upright zero error that
                                      // check_shadow.py measures from a PID run (e.g. 0.012f)
-#define X_SOFT_LIMIT   0.10f         // m        = cartpole.py X_SOFT_LIMIT
+#define X_SOFT_LIMIT   0.135f        // m        = cartpole.py X_SOFT_LIMIT. Reference cart-pole:
+                                     // 156 mm to each end stop, minus 21 mm to ramp
+                                     // to a stop from V_MAX at STEP_ACCEL
 #define STEP_M (2.0f * PI * PULLEY_RADIUS / (FULL_STEPS * MICROSTEPS))  // m per microstep
 
 // ---------------- Outer control loop ----------------

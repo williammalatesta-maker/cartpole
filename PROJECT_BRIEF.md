@@ -158,7 +158,11 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   from the pivot), carriage 134.5 g. Reference cart HOME_END_X = 0.156 m (the default
   0.12 would home 36 mm off center; the swing-up's 71-78 mm excursion then passes the
   100 mm soft limit on the motor side). Reference cart PEND_DIR = -1; everything else
-  in config.h at the defaults. The solved firmware's config.h now has these values;
+  in config.h at the defaults. Its travel is 156 mm to each end stop, so the solved
+  config.h uses X_SOFT_LIMIT 0.135 (21 mm to stop from V_MAX). Simulated with the
+  measured pendulum: swing-up 90/90 at both 0.10 and 0.135 (it uses up to 78 mm), PID
+  kick margin 8 -> 10 m/s^2. The simulation files (cartpole.py, cartpole.xml) keep the
+  placeholder 0.10 / 0.12. The solved firmware's config.h now has these values;
   1.3.5 prints the per-cart settings at startup and in `status`. Free swing: T0 1.0294 s, l_e 263.3 mm, damping
   7.03e-5, frictionloss 7.23e-5.
 
