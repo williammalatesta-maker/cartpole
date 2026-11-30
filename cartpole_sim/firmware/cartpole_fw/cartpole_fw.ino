@@ -62,7 +62,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.6"
+#define FW_VERSION "1.3.7"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -148,7 +148,9 @@ uint32_t lastCmdMs = 0;
 int vTicks = 0;                        // {"cmd":"v",...,"ms":..}: control periods left
 float kickA = 0;                       // {"cmd":"kick"}: extra acceleration, m/s^2...
 int kickTicks = 0;                     // ...for this many more control periods
-uint32_t streamPeriodUs = 0, lastStreamUs = 0, seq = 0;
+uint32_t streamEvery = 0;              // send telemetry every this many control steps (0 = off)
+uint32_t ctrlSeq = 0;                  // control steps since startup: telemetry "n". A missing
+                                       // number = a step whose row was not sent
 uint32_t lastCtrlUs = 0;
 
 BalancePID pid;
@@ -443,7 +445,10 @@ void handleCommand(const char* text) {
   } else if (!strcmp(cmd, "stream")) {
     int hz = d["hz"] | 0;
     if (replyToSerial && hz > SERIAL_STREAM_MAX_HZ) hz = SERIAL_STREAM_MAX_HZ;
-    streamPeriodUs = hz > 0 ? 1000000UL / hz : 0;
+    // Counted in control steps, not by the clock: at 200 Hz every step is sent, and
+    // timing jitter can no longer skip a row (which check_shadow.py could not see).
+    long every = hz > 0 ? lroundf((float)CONTROL_HZ / hz) : 0;
+    streamEvery = hz > 0 ? (every < 1 ? 1 : every) : 0;
     reply("ok", "stream");
   } else if (!strcmp(cmd, "shadow")) {
     shadow = (d["on"] | 0) != 0;
@@ -673,7 +678,7 @@ void controlStep(float dt) {
 
 void sendTelemetry() {
   JsonDocument d;
-  d["n"] = seq++;
+  d["n"] = ctrlSeq;                    // the control step this row belongs to
   d["t"] = micros() * 1e-6;
   d["x"] = x; d["v"] = v; d["th"] = theta; d["w"] = omega;
   d["vc"] = vCmd; d["a"] = aCmd;
@@ -901,11 +906,9 @@ void loop() {
   const uint32_t period = 1000000UL / CONTROL_HZ;
   if (now - lastCtrlUs >= period) {
     lastCtrlUs += period;
+    ctrlSeq++;
     controlStep(1.0f / CONTROL_HZ);
-    if (streamPeriodUs && now - lastStreamUs >= streamPeriodUs) {
-      lastStreamUs = now;
-      sendTelemetry();
-    }
+    if (streamEvery && ctrlSeq % streamEvery == 0) sendTelemetry();
     pollSerial();
     if (wifiOn) pollNetwork();
     uint32_t ms = millis();

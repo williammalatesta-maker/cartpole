@@ -64,7 +64,7 @@ The user's real pendulum has l_e = 0.2637 m (pivot to ball center 0.303 m).
 | `cartpole_rl_guide.pdf` | Step 12 |
 | `cartpole_rl_deploy_guide.pdf` | Step 13: export, quantization, shadow test, controller comparison |
 | `cartpole_swingup_challenge.pdf` | Step 14 |
-| `cartpole_firmware_reference.pdf` | Firmware 1.3.6 (companion) |
+| `cartpole_firmware_reference.pdf` | Firmware 1.3.7 (companion) |
 | `cartpole_rl_troubleshooting.pdf` | Companion |
 | `cartpole_sim_to_real.pdf` | Companion: the ladder of tests, what goes where, delay, practical limits, longer rails |
 
@@ -123,7 +123,7 @@ network: 48/50 (PID 49/50).
   fixed 0.10 m scale. Dividing by `X_SOFT_LIMIT` made it worse.
 - Kicks gain little beyond ±200 mm.
 
-**Firmware 1.3.6:**
+**Firmware 1.3.7:**
 - version banner;
 - kick command;
 - `nnswing` mode with a PID or network catch;
@@ -147,14 +147,18 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   The swing matched within 5% with no extra lag, so the reference model is good.
   Upright zero: the AS5600 reads hanging and upright 2.69 deg away from 180 apart, so
   after zero_pend (hanging exact) the PID ran into the rail; THETA_TRIM 0.0470 in the
-  solved config.h (0.0215 left +1.46 deg). Noise: none (0 steps RMS).
+  solved config.h (0.0215 left +1.46 deg); check_shadow then read +0.05 deg, network vs
+  PID correlation 0.96. Noise: none (0 steps RMS). Firmware 1.3.7: telemetry is sent
+  per control step (n = step number); 1.3.6 timed it by the clock, so jitter skipped
+  rows without a gap in n, which broke check_shadow's previous-action chain (8 of 3976
+  rows "failed" the arithmetic check).
   Next: try the existing network on the real cart-pole (its training covers 0-5 ms);
   measure noise; then retrain on the reference model with COMMAND_DELAY = 1.
 
 - **30 Nov: swing-up ran out of track and the PID got jerkier on the real cart-pole
   (firmware 1.3.3).**
   - Swing-up: the solved firmware's `swingup.h` used the placeholder pendulum, so it
-    misjudged the swing's energy, arrived too fast and ran out of track. 1.3.6 uses the
+    misjudged the swing's energy, arrived too fast and ran out of track. 1.3.7 uses the
     measured pendulum (m 54 g, L_CG 183.5 mm, I_pivot 2.609e-3 kg m^2, l_e 263 mm) and
     `E_AIM = 1.04`. Simulated with that pendulum, 90/90 swing-ups were caught and
     balanced; the placeholder numbers gave 0/90.
@@ -174,7 +178,7 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   measured pendulum: swing-up 90/90 at both 0.10 and 0.135 (it uses up to 78 mm), PID
   kick margin 8 -> 10 m/s^2. The simulation files (cartpole.py, cartpole.xml) keep the
   placeholder 0.10 / 0.12. The solved firmware's config.h now has these values;
-  1.3.6 prints the per-cart settings at startup and in `status`. Free swing: T0 1.0294 s, l_e 263.3 mm, damping
+  1.3.7 prints the per-cart settings at startup and in `status`. Free swing: T0 1.0294 s, l_e 263.3 mm, damping
   7.03e-5, frictionloss 7.23e-5.
 
 - **The real cart-pole shakes rapidly (about 4-6 Hz) with the network; the PID is
@@ -187,7 +191,7 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   4. retrain.
 
   Also run `check_shadow.py` for the zero error.
-- None of the new sim-to-real tests (noise, frequency, delays) or firmware 1.3.6 has run
+- None of the new sim-to-real tests (noise, frequency, delays) or firmware 1.3.7 has run
   on real hardware yet. They were checked in simulation and through `fake_cartpole.py`.
 - Possible guide change: tell students to keep the off-center reward scale fixed
   (0.10 m) if the track changes.
