@@ -38,7 +38,8 @@ ENCODER_NOISE = 0.0              # encoder jitter, RMS in encoder steps (test_no
 COMMAND_DELAY = 0                # extra 5 ms periods between a speed command and the steps
                                  # (compare_runs.py measures it: ms / 5, rounded)
 SENSOR_DELAY = 0                 # extra 5 ms periods between the cart moving and the angle
-                                 # reading changing (fit_frequency.py measures it)
+                                 # reading changing (fit_frequency.py measures it). Fractions
+                                 # work: 0.6 = 3 ms, e.g. the AS5600's own filter
 X_SOFT_LIMIT = 0.10              # m, firmware stops the cart beyond this
 PULL_IN_SPEED = 0.06             # m/s, below this a stalled stepper falls back into step
 
@@ -58,6 +59,7 @@ class CartPole:
         self.dt = 1.0 / CONTROL_HZ
         self.substeps = round(self.dt / self.model.opt.timestep)
         self.quantize = quantize
+        self.sensor_delay = SENSOR_DELAY           # periods; training randomizes it per episode
         self._rng = np.random.default_rng(0)       # encoder noise (ENCODER_NOISE)
         self.v_max = V_MAX
         self.step_accel = STEP_ACCEL
@@ -85,7 +87,7 @@ class CartPole:
         self.x_steps = x              # where the steps say the cart is, m
         self.lost_m = 0.0             # steps skipped so far (true - counted), m
         self.desync = False           # True while the motor is out of step
-        self._theta_queue = [self._pendulum()] * SENSOR_DELAY   # readings on their way
+        self._theta_hist = [self._raw_angle()] * 4              # recent angles (sensor_delay)
         self._theta_last = self._pendulum()
         self.state = {"t": 0.0, "x": self._x_count(), "v": 0.0,
                       "theta": self._theta_last, "omega": 0.0}
@@ -182,14 +184,40 @@ class CartPole:
             return round(self.x_steps / STEP_M) * STEP_M
         return self.x_steps
 
-    def _pendulum(self):
+    def _raw_angle(self):
+        """The pendulum angle with encoder noise, before the encoder's steps."""
         theta = self.data.sensor("pend_theta").data[0]
         if ENCODER_NOISE > 0:
             theta += self._rng.normal(0.0, ENCODER_NOISE * 2 * math.pi / ENCODER_COUNTS)
+        return theta
+
+    def _encoder(self, theta):
+        """What the encoder reports for this angle: whole steps, wrapped."""
         if self.quantize:
             step = 2 * math.pi / ENCODER_COUNTS
             theta = math.floor(theta / step) * step
         return wrap_angle(theta)
+
+    def _pendulum(self):
+        return self._encoder(self._raw_angle())
+
+    def _delayed_angle(self):
+        """The angle sensor_delay periods ago (SENSOR_DELAY unless training changes
+        it; fractions interpolate between the two nearest readings), then through
+        the encoder's steps."""
+        raw = self._raw_angle()
+        if not self.sensor_delay:
+            return self._encoder(raw)
+        self._theta_hist.append(raw)
+        d = self.sensor_delay
+        i = int(math.floor(d))
+        f = d - i
+        need = i + 2
+        del self._theta_hist[:-need]
+        h = self._theta_hist
+        a = h[-1 - i] if len(h) > i else h[0]
+        b = h[-2 - i] if len(h) > i + 1 else a
+        return self._encoder(a + f * wrap_angle(b - a))
 
     def read(self):
         """Return the state the firmware would see: t, x, v, theta, omega.
@@ -197,10 +225,7 @@ class CartPole:
         x and v come from the step generator (what the ESP32 has sent), not from
         a sensor. If steps were skipped they differ from the true position.
         """
-        theta = self._pendulum()
-        if SENSOR_DELAY:
-            self._theta_queue.append(theta)
-            theta = self._theta_queue.pop(0)
+        theta = self._delayed_angle()
         w_raw = wrap_angle(theta - self._theta_last) / self.dt
         self._theta_last = theta
         a = SPEED_FILTER

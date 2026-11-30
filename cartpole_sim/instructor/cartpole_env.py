@@ -33,7 +33,7 @@ import math
 import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
-from cartpole import CartPole, X_SOFT_LIMIT
+from cartpole import CartPole, X_SOFT_LIMIT, SENSOR_DELAY
 
 A_MAX = 15.0                  # m/s^2 for action = 1  (firmware NN_A_MAX)
 V_MAX = 0.8                   # m/s speed command limit (firmware V_MAX)
@@ -93,6 +93,7 @@ class CartPoleBalanceEnv(gym.Env):
         if not self.randomize:
             k = dict.fromkeys(["cart", "pend", "arm", "fric", "gain", "piv", "pend_i"], 1.0)
             self.delay, self.theta_offset = 0, 0.0
+            self.cp.sensor_delay = SENSOR_DELAY
         else:
             w = 2.0 if WIDE_RANDOMIZATION else 1.0
 
@@ -105,6 +106,8 @@ class CartPoleBalanceEnv(gym.Env):
                  "pend_i": around_1(0.25) if WIDE_RANDOMIZATION else 1.0}
             self.delay = int(r.integers(0, 3 if WIDE_RANDOMIZATION else 2))  # extra 5 ms periods
             self.theta_offset = r.uniform(-THETA_OFFSET, THETA_OFFSET) * w   # zero error
+            # angle-reading delay around the measured SENSOR_DELAY: 2 ms less to 3 ms more
+            self.cp.sensor_delay = max(0.0, SENSOR_DELAY + r.uniform(-0.4, 0.6) * w)
         m.body("cart").mass[0] = n["cart_mass"] * k["cart"]
         m.body("cart").inertia[:] = n["cart_inertia"] * k["cart"]
         m.body("pendulum").mass[0] = n["pend_mass"] * k["pend"]
@@ -176,7 +179,8 @@ class CartPoleBalanceEnv(gym.Env):
 
     def _reward(self, s, a):
         lean = (s["theta"] / 0.2) ** 2           # 0.2 rad (11 deg) costs 1
-        off_center = (s["x"] / X_SOFT_LIMIT) ** 2
+        off_center = (s["x"] / 0.10) ** 2   # fixed 0.10 m, not X_SOFT_LIMIT: a longer
+                                            # track must not make centering matter less
         effort = a ** 2
         jerk = (a - self.a_prev) ** 2            # change since the last step: chatter
         return 1.0 - 0.5 * lean - 0.3 * off_center - 0.05 * effort - 0.5 * jerk

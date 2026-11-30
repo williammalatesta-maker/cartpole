@@ -152,7 +152,15 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   per control step (n = step number); 1.3.6 timed it by the clock, so jitter skipped
   rows without a gap in n, which broke check_shadow's previous-action chain (8 of 3976
   rows "failed" the arithmetic check).
-  Next: try the existing network on the real cart-pole (its training covers 0-5 ms);
+  Network on the real cart-pole: balanced but shook at 5.4 Hz (accel 1.39 m/s^2, 6x the
+  PID). Frequency test: 3 ms sensor delay (5/7 match, all above fn). With 5 ms command +
+  3-4 ms sensor delay the reference model reproduces it. cartpole.py SENSOR_DELAY now
+  takes fractions; training randomizes it (-2..+3 ms around SENSOR_DELAY); instructor
+  reward's off-center scale fixed at 0.10 m. New trained_example, trained on
+  instructor/reference_model with COMMAND_DELAY 1, SENSOR_DELAY 0.7: calm (accel ~0.3)
+  up to 10 + 4 ms in simulation; see instructor/reference_model/README.txt.
+  Next: run the new network on the real cart-pole. Swing-up network not retrained.
+  (Earlier note:) try the existing network on the real cart-pole (its training covers 0-5 ms);
   measure noise; then retrain on the reference model with COMMAND_DELAY = 1.
 
 - **30 Nov: swing-up ran out of track and the PID got jerkier on the real cart-pole

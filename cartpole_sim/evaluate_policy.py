@@ -20,6 +20,7 @@ import math
 import numpy as np
 from stable_baselines3 import PPO
 from cartpole_env import CartPoleBalanceEnv, A_MAX, OBS_SCALE, ARM_ANGLE
+from cartpole import X_SOFT_LIMIT
 
 N_EPISODES = 100
 SECONDS = 10.0
@@ -55,13 +56,14 @@ def main(path="models/best_model.zip"):
         lean.append(np.degrees(np.sqrt(np.mean(log[:, 2] ** 2))))
         wander.append(np.max(np.abs(log[:, 1])) * 1000)
         effort.append(np.sqrt(np.mean(log[:, 3] ** 2)))
+    X_MAX_MM = 800 * X_SOFT_LIMIT              # 80% of the soft limit (80 mm on 0.10 m)
     print(f"1. survival: {ok}/{N_EPISODES} episodes of {SECONDS:.0f} s   "
           f"{'PASS' if ok >= 98 else 'FAIL'} (target 98+)")
     print(f"2. quality:  RMS lean {np.mean(lean):.2f} deg   "
           f"max |x| {np.mean(wander):.0f} mm (worst {np.max(wander):.0f})   "
           f"RMS accel {np.mean(effort):.2f} m/s^2   "
-          f"{'PASS' if np.mean(lean) < 1.0 and np.max(wander) < 80 else 'FAIL'}"
-          f" (target lean < 1 deg, |x| < 80 mm)")
+          f"{'PASS' if np.mean(lean) < 1.0 and np.max(wander) < X_MAX_MM else 'FAIL'}"
+          f" (target lean < 1 deg, |x| < {X_MAX_MM:.0f} mm)")
 
     # 3: pushes
     rec = sum(run_episode(env, act, seed=2000 + i, push_every=2.0)[1] for i in range(20))
