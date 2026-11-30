@@ -1,0 +1,79 @@
+<!--
+  cartpole_template.xml: YOUR copy of the cart-pole model. The fixed frame
+  is done; you add the cart, the pendulum, the motor and the sensors by
+  following sections 4.4-4.7 of the student guide. When you are stuck, compare with
+  cartpole.xml (the finished model).
+
+  View it with:   python view_scene.py --model cartpole_template.xml
+
+  Coordinates: +x along the rail (toward the idler end), +z up.
+  Pendulum angle theta = 0 when UPRIGHT, positive when the tip leans toward +x.
+  Hanging straight down is theta = pi.
+
+  Every number marked PLACEHOLDER is a round guess. You replace it with your
+  own measurement in cartpole_model_verification.pdf, 10.2 (static) and
+  10.3 (dynamic).
+-->
+<mujoco model="cartpole">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.001" integrator="implicitfast"/>
+
+  <default>
+    <default class="frame">
+      <geom type="box" contype="0" conaffinity="0" rgba="0.55 0.57 0.60 1"/>
+    </default>
+    <default class="rod">
+      <geom type="cylinder" contype="0" conaffinity="0" rgba="0.85 0.85 0.88 1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <!-- ===== Fixed frame: base, two smooth rods, motor and idler ===== -->
+    <body name="frame" pos="0 0 0.40">
+      <geom class="frame" name="base_plate" pos="0 0.01 -0.04" size="0.20 0.035 0.008"/>
+      <geom class="frame" name="post_left"  pos="-0.19 0.03 -0.22" size="0.01 0.01 0.17"/>
+      <geom class="frame" name="post_right" pos=" 0.19 0.03 -0.22" size="0.01 0.01 0.17"/>
+      <!-- Two 8 mm smooth rods, side by side (horizontal), 45 mm apart -->
+      <geom class="rod" name="rod_front" fromto="-0.20 -0.0225 0 0.20 -0.0225 0" size="0.004"/>
+      <geom class="rod" name="rod_back"  fromto="-0.20  0.0225 0 0.20  0.0225 0" size="0.004"/>
+      <!-- NEMA 17 stepper at the -x end, idler at the +x end, belt loop between the
+           rods, just under the carriage (pulley axes vertical) -->
+      <geom name="motor" type="box" pos="-0.205 0 -0.045"
+            size="0.021 0.021 0.02" contype="0" conaffinity="0" rgba="0.15 0.15 0.15 1"/>
+      <geom name="idler" type="cylinder" pos="0.205 0 -0.012"
+            size="0.007 0.004" contype="0" conaffinity="0" rgba="0.75 0.75 0.75 1"/>
+      <geom name="belt_front" type="box" pos="0 -0.0064 -0.012" size="0.205 0.0007 0.003"
+            contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+      <geom name="belt_back" type="box" pos="0 0.0064 -0.012" size="0.205 0.0007 0.003"
+            contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+    </body>
+
+    <!-- ===== 4.4 The cart =====
+         A body named "cart" at pos="0 0 0.40" containing:
+           * a slide joint named "cart_slide" along x, with range, armature,
+             damping and frictionloss (section 4.4 of the student guide)
+           * an <inertial> with the cart's mass
+           * a box geom for the carriage (size="0.03 0.035 0.012")
+         and, INSIDE the cart body:
+
+         ===== 4.5 The pendulum =====
+           * a body named "pendulum", on the side of the cart, 50 mm from its center (pos="0 -0.05 0")
+           * a hinge joint named "pend_hinge" about y, with damping and frictionloss
+           * a capsule geom from the pivot straight UP, 0.30 m long, with a mass
+           * a site named "tip" at the top of the rod
+    -->
+
+  </worldbody>
+
+  <!-- ===== 4.6 The motor =====
+       An <actuator> section with one <general> actuator named "cart_motor" on
+       the joint "cart_slide": biastype="affine", gainprm (kp), biasprm
+       (0 -kp -kv) and forcerange (the stepper's holding force). Then a
+       <custom> section with a numeric named "stepper_corner_speed". -->
+
+  <!-- ===== 4.7 The sensors =====
+       A <sensor> section with jointpos and jointvel sensors named cart_x, cart_v,
+       pend_theta and pend_omega, and an actuatorfrc sensor named belt_force.
+       Then a <keyframe> section with two keys: "upright" (qpos="0 0") and
+       "hanging" (qpos="0 3.14159265"). -->
+</mujoco>

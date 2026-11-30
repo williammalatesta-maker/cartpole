@@ -1,0 +1,147 @@
+<!--
+  cartpole.xml: cart-pole built on two horizontal smooth rods (custom end blocks and carriage).
+  Included by scene.xml (this file has no floor, light or sky).
+
+  Coordinates: +x along the rail (toward the idler end), +z up.
+  Pendulum angle theta = 0 when UPRIGHT, positive when the tip leans toward +x.
+  Hanging straight down is theta = pi.
+
+  Every number marked PLACEHOLDER is a round guess. You replace it with your
+  own measurement in cartpole_model_verification.pdf, 10.2 (static) and
+  10.3 (dynamic).
+-->
+<mujoco model="cartpole">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.001" integrator="implicitfast"/>
+
+  <default>
+    <default class="frame">
+      <geom type="box" contype="0" conaffinity="0" rgba="0.55 0.57 0.60 1"/>
+    </default>
+    <default class="rod">
+      <geom type="cylinder" contype="0" conaffinity="0" rgba="0.85 0.85 0.88 1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <!-- ===== Fixed frame: base, two smooth rods, motor and idler ===== -->
+    <body name="frame" pos="0 0 0.40">
+      <geom class="frame" name="base_plate" pos="0 0.01 -0.04" size="0.20 0.035 0.008"/>
+      <geom class="frame" name="post_left"  pos="-0.19 0.03 -0.22" size="0.01 0.01 0.17"/>
+      <geom class="frame" name="post_right" pos=" 0.19 0.03 -0.22" size="0.01 0.01 0.17"/>
+      <!-- Two 8 mm smooth rods, side by side (horizontal), 45 mm apart -->
+      <geom class="rod" name="rod_front" fromto="-0.20 -0.0225 0 0.20 -0.0225 0" size="0.004"/>
+      <geom class="rod" name="rod_back"  fromto="-0.20  0.0225 0 0.20  0.0225 0" size="0.004"/>
+      <!-- NEMA 17 stepper at the -x end, idler at the +x end, belt loop between the
+           rods, just under the carriage (pulley axes vertical) -->
+      <geom name="motor" type="box" pos="-0.205 0 -0.045"
+            size="0.021 0.021 0.02" contype="0" conaffinity="0" rgba="0.15 0.15 0.15 1"/>
+      <geom name="idler" type="cylinder" pos="0.205 0 -0.012"
+            size="0.007 0.004" contype="0" conaffinity="0" rgba="0.75 0.75 0.75 1"/>
+      <geom name="belt_front" type="box" pos="0 -0.0064 -0.012" size="0.205 0.0007 0.003"
+            contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+      <geom name="belt_back" type="box" pos="0 0.0064 -0.012" size="0.205 0.0007 0.003"
+            contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+    </body>
+
+    <!-- ===== Cart: rides on the rods, pulled by the belt ===== -->
+    <body name="cart" pos="0 0 0.40">
+      <!--
+        Slide joint along x.
+        range:       hard travel limit (end of the rods)           PLACEHOLDER
+        armature:    stepper rotor + pulley inertia seen at the cart,
+                     J_rotor / r_pulley^2, in kg                    PLACEHOLDER
+        damping:     viscous rail + belt friction, N per (m/s)      PLACEHOLDER
+        frictionloss: dry (Coulomb) rail friction, N                PLACEHOLDER
+      -->
+      <joint name="cart_slide" type="slide" axis="1 0 0" range="-0.12 0.12"
+             armature="0.14" damping="0.5" frictionloss="0.3"/>
+      <!-- Cart mass and inertia: PLACEHOLDER mass (carriage, bearings,
+           pendulum bearing block and encoder board) -->
+      <inertial pos="0 0 0" mass="0.25" diaginertia="0.0002 0.0002 0.0002"/>
+      <geom name="carriage" type="box" size="0.03 0.035 0.012"
+            contype="0" conaffinity="0" rgba="0.92 0.42 0.20 1"/>
+      <geom name="encoder_board" type="box" pos="0 -0.039 0" size="0.012 0.004 0.012"
+            contype="0" conaffinity="0" rgba="0.1 0.45 0.25 1"/>
+
+      <!-- ===== Pendulum: pivots on a shaft through the encoder block ===== -->
+      <!-- Pivot on the side of the cart (-y, toward the camera), outside
+           the rails, so the pendulum swings past the rods, belt and base.
+           PLACEHOLDER offset. -->
+      <body name="pendulum" pos="0 -0.05 0">
+        <!--
+          Hinge about y. theta = 0 is upright.
+          damping:      pivot bearing viscous friction, N m s     PLACEHOLDER
+          frictionloss: pivot bearing dry friction, N m           PLACEHOLDER
+        -->
+        <joint name="pend_hinge" type="hinge" axis="0 1 0"
+               damping="0.00005" frictionloss="0.0002"/>
+        <!-- Rod: 300 mm long, 40 g. PLACEHOLDER length and mass.
+             MuJoCo works out the inertia from the shape. -->
+        <geom name="pole" type="capsule" fromto="0 0 0 0 0 0.30" size="0.004"
+              mass="0.04" contype="0" conaffinity="0" rgba="0.20 0.45 0.85 1"/>
+        <!-- The ball on the end of the rod. Remove the comment marks and set
+             pos (pivot axis to the ball's center, L_end), size (the ball's
+             radius, d/2) and mass (sections 10.2.4-10.2.6 of the model
+             verification guide). MuJoCo adds it to the rod's mass and inertia.
+             PLACEHOLDER: the placeholder pendulum is a plain rod.
+        <geom name="end_mass" type="sphere" pos="0 0 0.30" size="0.015"
+              mass="0.05" contype="0" conaffinity="0" rgba="0.75 0.75 0.78 1"/>
+        -->
+        <geom name="hub" type="cylinder" pos="0 0 0" euler="1.5708 0 0"
+              size="0.008 0.005" mass="0.0" contype="0" conaffinity="0"
+              rgba="0.3 0.3 0.3 1"/>
+        <site name="tip" pos="0 0 0.30" size="0.006" rgba="0.9 0.2 0.2 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!--
+      The NEMA 17 stepper, driven by a TMC2209, seen from the cart through the
+      belt. A stepper's rotor is pulled toward the position the step pulses
+      say it should be at, like a stiff magnetic spring. ctrl is that target
+      position (m of cart travel); cartpole.py generates it from the step
+      pulses, the same way the ESP32 does.
+
+        belt force = kp * (target - x) + kv * (target speed - v)
+                     limited to +/- the force the motor can make
+
+      kp, kv: spring and damper. A real stepper and belt are stiffer still;
+              this is stiff enough that the cart follows the steps within a
+              fraction of a millimeter, and soft enough for 1 ms physics steps.
+      forcerange: HOLDING force at low speed = holding torque / pulley radius,
+              N                                                     PLACEHOLDER
+      Above stepper_corner_speed the available force falls as 1/speed
+      (the coils cannot reach full current any more). cartpole.py applies
+      that. If the cart needs more force than that, the motor SKIPS STEPS.
+
+      With biastype="affine": force = kp*ctrl - kp*x - kv*v, and cartpole.py
+      puts ctrl = target + (kv/kp) * target speed.
+    -->
+    <general name="cart_motor" joint="cart_slide" biastype="affine"
+             gainprm="60000" biasprm="0 -60000 -230"
+             forcerange="-50 50" ctrlrange="-0.12 0.12"/>
+  </actuator>
+
+  <custom>
+    <!-- Above this cart speed (m/s) the stepper's force falls as 1/speed.
+         PLACEHOLDER: section 10.3.2 of the model verification guide. -->
+    <numeric name="stepper_corner_speed" data="0.15"/>
+  </custom>
+
+  <sensor>
+    <!-- Perfect values. cartpole.py turns them into what the ESP32 really
+         knows: x from counting steps, theta from the 12-bit AS5600. -->
+    <jointpos name="cart_x"     joint="cart_slide"/>
+    <jointvel name="cart_v"     joint="cart_slide"/>
+    <jointpos name="pend_theta" joint="pend_hinge"/>
+    <jointvel name="pend_omega" joint="pend_hinge"/>
+    <actuatorfrc name="belt_force" actuator="cart_motor"/>
+  </sensor>
+
+  <keyframe>
+    <key name="upright" qpos="0 0"/>
+    <key name="hanging" qpos="0 3.14159265"/>
+  </keyframe>
+</mujoco>

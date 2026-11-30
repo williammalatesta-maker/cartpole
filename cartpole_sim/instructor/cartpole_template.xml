@@ -1,0 +1,92 @@
+<!--
+  INSTRUCTOR SOLUTION: cartpole_template.xml filled in with exactly the
+  snippets from sections 4.4-4.7 of the student guide. It behaves the same as
+  cartpole.xml (which also has the encoder board, hub and comments).
+
+  View it with:   python view_scene.py --model instructor/cartpole_template.xml
+  (or copy it over cartpole_template.xml in the main folder)
+
+  Coordinates: +x along the rail (toward the idler end), +z up.
+  Pendulum angle theta = 0 when UPRIGHT, positive when the tip leans toward +x.
+  Hanging straight down is theta = pi.
+
+  Every number marked PLACEHOLDER is a round guess. You replace it with your
+  own measurement in cartpole_model_verification.pdf, 10.2 (static) and
+  10.3 (dynamic).
+-->
+<mujoco model="cartpole">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.001" integrator="implicitfast"/>
+
+  <default>
+    <default class="frame">
+      <geom type="box" contype="0" conaffinity="0" rgba="0.55 0.57 0.60 1"/>
+    </default>
+    <default class="rod">
+      <geom type="cylinder" contype="0" conaffinity="0" rgba="0.85 0.85 0.88 1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <!-- ===== Fixed frame: base, two smooth rods, motor and idler ===== -->
+    <body name="frame" pos="0 0 0.40">
+      <geom class="frame" name="base_plate" pos="0 0.01 -0.04" size="0.20 0.035 0.008"/>
+      <geom class="frame" name="post_left"  pos="-0.19 0.03 -0.22" size="0.01 0.01 0.17"/>
+      <geom class="frame" name="post_right" pos=" 0.19 0.03 -0.22" size="0.01 0.01 0.17"/>
+      <!-- Two 8 mm smooth rods, side by side (horizontal), 45 mm apart -->
+      <geom class="rod" name="rod_front" fromto="-0.20 -0.0225 0 0.20 -0.0225 0" size="0.004"/>
+      <geom class="rod" name="rod_back"  fromto="-0.20  0.0225 0 0.20  0.0225 0" size="0.004"/>
+      <!-- NEMA 17 stepper at the -x end, idler at the +x end, belt loop between the
+           rods, just under the carriage (pulley axes vertical) -->
+      <geom name="motor" type="box" pos="-0.205 0 -0.045"
+            size="0.021 0.021 0.02" contype="0" conaffinity="0" rgba="0.15 0.15 0.15 1"/>
+      <geom name="idler" type="cylinder" pos="0.205 0 -0.012"
+            size="0.007 0.004" contype="0" conaffinity="0" rgba="0.75 0.75 0.75 1"/>
+      <geom name="belt_front" type="box" pos="0 -0.0064 -0.012" size="0.205 0.0007 0.003"
+            contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+      <geom name="belt_back" type="box" pos="0 0.0064 -0.012" size="0.205 0.0007 0.003"
+            contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+    </body>
+
+    <!-- ===== 4.4 The cart ===== -->
+    <body name="cart" pos="0 0 0.40">
+      <joint name="cart_slide" type="slide" axis="1 0 0" range="-0.12 0.12"
+             armature="0.14" damping="0.5" frictionloss="0.3"/>
+      <inertial pos="0 0 0" mass="0.25" diaginertia="0.0002 0.0002 0.0002"/>
+      <geom name="carriage" type="box" size="0.03 0.035 0.012"
+            contype="0" conaffinity="0" rgba="0.92 0.42 0.20 1"/>
+
+      <!-- ===== 4.5 The pendulum ===== -->
+      <body name="pendulum" pos="0 -0.05 0">
+        <joint name="pend_hinge" type="hinge" axis="0 1 0"
+               damping="0.00005" frictionloss="0.0002"/>
+        <geom name="pole" type="capsule" fromto="0 0 0 0 0 0.30" size="0.004" mass="0.04"
+              contype="0" conaffinity="0" rgba="0.20 0.45 0.85 1"/>
+        <site name="tip" pos="0 0 0.30" size="0.006" rgba="0.9 0.2 0.2 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- ===== 4.6 The motor ===== -->
+  <actuator>
+    <general name="cart_motor" joint="cart_slide" biastype="affine"
+             gainprm="60000" biasprm="0 -60000 -230"
+             forcerange="-50 50" ctrlrange="-0.12 0.12"/>
+  </actuator>
+  <custom>
+    <numeric name="stepper_corner_speed" data="0.15"/>
+  </custom>
+
+  <!-- ===== 4.7 The sensors ===== -->
+  <sensor>
+    <jointpos name="cart_x"     joint="cart_slide"/>
+    <jointvel name="cart_v"     joint="cart_slide"/>
+    <jointpos name="pend_theta" joint="pend_hinge"/>
+    <jointvel name="pend_omega" joint="pend_hinge"/>
+    <actuatorfrc name="belt_force" actuator="cart_motor"/>
+  </sensor>
+  <keyframe>
+    <key name="upright" qpos="0 0"/>
+    <key name="hanging" qpos="0 3.14159265"/>
+  </keyframe>
+</mujoco>

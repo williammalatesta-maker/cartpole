@@ -1,0 +1,10 @@
+mujoco
+numpy
+matplotlib
+PyQt6            # a window toolkit for matplotlib: without one, plots cannot open a window
+scipy
+gymnasium
+stable-baselines3
+torch
+tensorboard
+pyserial
