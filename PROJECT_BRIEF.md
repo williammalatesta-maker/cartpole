@@ -1,9 +1,13 @@
 # Cart-pole module: project brief
 
 The state of the cart-pole course material as of 30 November 2026, for starting new
-conversations without the full history. Upload this file and the PDFs in `documents/` to
-the project. Attach `cartpole_sim_complete.zip` to any chat that needs to run or change
-code, and `cartpole_docs_build.zip` to any chat that needs to change a PDF.
+conversations without the full history.
+
+Everything lives in the private GitHub repository `williammalatesta-maker/cartpole`:
+`cartpole_sim/` (what students get, plus `instructor/`), `docs_build/` (the PDF build and
+edit scripts) and this brief. A coding session can attach the repository and work on it
+directly. For a chat project, upload this brief and the PDFs in
+`cartpole_sim/documents/` as project knowledge.
 
 ## What it is
 
