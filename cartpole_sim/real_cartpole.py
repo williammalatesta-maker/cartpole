@@ -169,7 +169,9 @@ class RealCartPole:
                         if self.recording:
                             self.rows.append(msg)
                 else:
-                    if "fault" in msg:
+                    # A fault message is {"fault": why, "x", "theta"}. The status reply
+                    # also has a "fault" field (the last one, often empty): not news.
+                    if msg.get("fault") and "version" not in msg:
                         print(f"[cart-pole] FAULT: {msg['fault']}")
                     with self._lock:
                         self.replies.append(msg)
