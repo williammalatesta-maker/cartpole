@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Made when you run things (not course material)
+cartpole_sim/models/
+cartpole_sim/runs/
+cartpole_sim/logs/*.csv
+cartpole_sim/logs/*.json
+cartpole_sim/*.png
+docs_build/*.pdf
+
+# Editors and OS
+.vscode/
+.DS_Store
