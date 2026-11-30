@@ -3,7 +3,7 @@
 // simulation stops predicting what the real cart-pole will do.
 // INSTRUCTOR COPY: set up for the reference cart-pole (HOME_END_X 0.156,
 // X_SOFT_LIMIT 0.135, PEND_DIR -1, STEP_PLANNING_MS 4, STEP_TASK_MS 1,
-// THETA_TRIM 0.0215). On any
+// THETA_TRIM 0.0470). On any
 // other cart-pole, use its own values. Measured 30 Nov 2026 with
 // test_velocity_step.py + compare_runs.py: library defaults (20, 4) put the
 // steps 14 ms behind the model; 4 and 1 brought that to 5 ms, with no steps
@@ -75,12 +75,12 @@
 #define CART_DIR       (+1)          // flip to -1 if +v moves the cart toward the MOTOR
 #define PEND_DIR       (-1)          // flip if tipping toward +x reads negative.
                                      // -1: the reference cart-pole (30 Nov 2026)
-#define THETA_TRIM     0.0215f       // rad, subtracted from theta: the upright zero error that
+#define THETA_TRIM     0.0470f       // rad, subtracted from theta: the upright zero error that
                                      // check_shadow.py measures from a PID run. Reference
-                                     // cart-pole: 1.23 deg. Its AS5600 reads hanging and
-                                     // upright 1.23 deg less than 180 apart, so a zero_pend
-                                     // that makes hanging exact leaves upright this far off.
-                                     // Estimated 30 Nov 2026; confirm with check_shadow.py
+                                     // cart-pole: 2.69 deg. Its AS5600 reads hanging and upright
+                                     // 2.69 deg away from 180 apart (magnet nonlinearity), so a
+                                     // zero_pend that makes hanging exact leaves upright this far
+                                     // off. Measured 30 Nov 2026: 0.0215 left +1.46 deg (0.0255).
 #define X_SOFT_LIMIT   0.135f        // m        = cartpole.py X_SOFT_LIMIT. Reference cart-pole:
                                      // 156 mm to each end stop, minus 21 mm to ramp
                                      // to a stop from V_MAX at STEP_ACCEL

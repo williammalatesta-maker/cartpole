@@ -145,6 +145,9 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   command 14 ms later than in the model; with `STEP_PLANNING_MS 4` and
   `STEP_TASK_MS 1` (now in the solved config.h) only 5 ms, no steps lost at 0.8 m/s.
   The swing matched within 5% with no extra lag, so the reference model is good.
+  Upright zero: the AS5600 reads hanging and upright 2.69 deg away from 180 apart, so
+  after zero_pend (hanging exact) the PID ran into the rail; THETA_TRIM 0.0470 in the
+  solved config.h (0.0215 left +1.46 deg). Noise: none (0 steps RMS).
   Next: try the existing network on the real cart-pole (its training covers 0-5 ms);
   measure noise; then retrain on the reference model with COMMAND_DELAY = 1.
 
