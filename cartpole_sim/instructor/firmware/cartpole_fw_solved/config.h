@@ -99,9 +99,12 @@
                                      // trips on brief dips); 0 = report it only
 #define HOME_TIMEOUT_MS  20000       // give up (fault) if no stop is found (room for a
                                      // full rail length at HOME_SPEED)
-#define HOME_END_X       0.12f       // m from rail center to the homing end stop (a positive
-                                     // number for either end). PLACEHOLDER: section 10.2.2
-                                     // of the model verification guide (= |x| read there)
+#define HOME_END_X       0.12f       // m the cart travels from the rail's center until it
+                                     // touches the homing end stop (positive for either end).
+                                     // With the cart centered: the gap between cart and stop.
+                                     // Wrong, and home stops off center: the cart then runs
+                                     // into a soft limit early on one side. PLACEHOLDER:
+                                     // section 10.2.2 of the model verification guide
 
 // Swing-up challenge (mode "swing")
 #define CATCH_ANGLE    0.15f         // rad: swing-up hands over to the PID inside this

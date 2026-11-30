@@ -155,7 +155,9 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
     (`HOME_END_X`, directions, `THETA_TRIM`) reset by a new `config.h`.
 - Measured pendulum (student tester's notes): hub 7 g, rod 26 g (306 mm, 293.5 mm
   from the pivot axis to the rod's end), end ball 21 g (25 mm across, center 303 mm
-  from the pivot), carriage 134.5 g. Free swing: T0 1.0294 s, l_e 263.3 mm, damping
+  from the pivot), carriage 134.5 g. Reference cart HOME_END_X = 0.156 m (the default
+  0.12 would home 36 mm off center; the swing-up's 71-78 mm excursion then passes the
+  100 mm soft limit on the motor side). Free swing: T0 1.0294 s, l_e 263.3 mm, damping
   7.03e-5, frictionloss 7.23e-5.
 
 - **The real cart-pole shakes rapidly (about 4-6 Hz) with the network; the PID is
