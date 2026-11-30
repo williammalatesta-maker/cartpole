@@ -62,7 +62,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.5"
+#define FW_VERSION "1.3.6"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -273,8 +273,12 @@ float stepV() { return CART_DIR * stepper->getCurrentSpeedInMilliHz() * 1e-3f * 
 
 // ------------------------------------------------------------- outputs
 void sendJson(JsonDocument& doc) {
-  char buf[384];
+  static char buf[1024];               // status is ~450 bytes; static: off the stack
   size_t n = serializeJson(doc, buf, sizeof(buf));
+  if (n >= sizeof(buf) - 1) {          // cut off: say so rather than send broken JSON
+    n = snprintf(buf, sizeof(buf), "{\"error\":\"reply too long (%u bytes)\"}",
+                 (unsigned)measureJson(doc));
+  }
   if (replyToSerial) { Serial.println(buf); return; }
   if (!havePC) return;
   udp.beginPacket(pcAddr, REPLY_PORT);
