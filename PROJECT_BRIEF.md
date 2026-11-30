@@ -140,6 +140,14 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
 
 ## Open threads
 
+- **30 Nov, delay measured on the real cart-pole** (velocity-step test against
+  `instructor/reference_model/`): with the library defaults the steps followed a
+  command 14 ms later than in the model; with `STEP_PLANNING_MS 4` and
+  `STEP_TASK_MS 1` (now in the solved config.h) only 5 ms, no steps lost at 0.8 m/s.
+  The swing matched within 5% with no extra lag, so the reference model is good.
+  Next: try the existing network on the real cart-pole (its training covers 0-5 ms);
+  measure noise; then retrain on the reference model with COMMAND_DELAY = 1.
+
 - **30 Nov: swing-up ran out of track and the PID got jerkier on the real cart-pole
   (firmware 1.3.3).**
   - Swing-up: the solved firmware's `swingup.h` used the placeholder pendulum, so it

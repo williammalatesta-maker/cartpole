@@ -2,7 +2,11 @@
 // Values marked "= cartpole.py" must match the simulation, or the
 // simulation stops predicting what the real cart-pole will do.
 // INSTRUCTOR COPY: set up for the reference cart-pole (HOME_END_X 0.156,
-// X_SOFT_LIMIT 0.135, PEND_DIR -1). On any other cart-pole, use its own values.
+// X_SOFT_LIMIT 0.135, PEND_DIR -1, STEP_PLANNING_MS 4, STEP_TASK_MS 1). On any
+// other cart-pole, use its own values. Measured 30 Nov 2026 with
+// test_velocity_step.py + compare_runs.py: library defaults (20, 4) put the
+// steps 14 ms behind the model; 4 and 1 brought that to 5 ms, with no steps
+// lost at 0.8 m/s.
 #pragma once
 
 // ---------------- USB serial (the PC link) ----------------
@@ -54,11 +58,11 @@
 //      library's and the chip's own, so nothing changes until you change them.
 //      After a change, measure again (test_velocity_step.py + compare_runs.py, and
 //      test_frequency.py) and put what is left in COMMAND_DELAY / SENSOR_DELAY.
-#define STEP_PLANNING_MS 20          // ms the step generator plans ahead. A new speed waits
+#define STEP_PLANNING_MS 4           // ms the step generator plans ahead. A new speed waits
                                      // behind this much planned motion. 4-6 answers much
                                      // faster; too small and the queue runs empty at high
                                      // speed (the stepper stutters): then raise it. Library: 20
-#define STEP_TASK_MS   4             // ms between refills of that plan (ESP32). 1 = sooner.
+#define STEP_TASK_MS   1             // ms between refills of that plan (ESP32). 1 = sooner.
                                      // Library: 4
 #define ENC_SLOW_FILTER 0            // AS5600 smoothing: 0 = 16 samples (~2.2 ms, chip default),
                                      // 1 = 8 (~1.1 ms), 2 = 4 (~0.55 ms), 3 = 2 (~0.29 ms).

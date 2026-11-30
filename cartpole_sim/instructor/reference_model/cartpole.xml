@@ -17,7 +17,10 @@
        rail travel +-156 mm and carriage 134.5 g. Its swing period is 1.0325 s;
        measured 1.0294 s. Everything else is still the placeholder. Use it with
        --scene instructor/reference_model/scene.xml, and in cartpole.py set
-       X_SOFT_LIMIT = 0.135 and COMMAND_DELAY = 3 (measured 30 Nov 2026). -->
+       X_SOFT_LIMIT = 0.135 and COMMAND_DELAY = 1: with firmware STEP_PLANNING_MS 4
+       and STEP_TASK_MS 1 the steps follow 5 ms later than this model (3 = 14 ms
+       with the library defaults). Velocity-step test against it, 30 Nov 2026:
+       x within 5%, swing within 5%, no extra pendulum lag. -->
   <compiler angle="radian" autolimits="true"/>
   <option timestep="0.001" integrator="implicitfast"/>
 
