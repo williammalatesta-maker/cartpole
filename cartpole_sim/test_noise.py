@@ -10,7 +10,10 @@ The cart holds still (the motor stays on) and the pendulum hangs still for
 
   angle jitter   RMS and largest change of theta, in encoder steps (0.088 deg)
   speed noise    RMS of omega, the speed the firmware works out from theta
-  hanging angle  how far "hanging" is from +-pi: the hanging zero (zero_pend)
+  hanging angle  how far "hanging" reads from +-pi. For information only: the
+                 AS5600 is not perfectly linear, so hanging and upright need not
+                 read exactly 180 deg apart. Balancing needs upright right:
+                 check_shadow.py measures it, THETA_TRIM corrects it
 
 The model's encoder is perfectly steady (ENCODER_NOISE = 0 in cartpole.py).
 If the real angle jitters by more than about a third of a step RMS, put the
@@ -55,7 +58,10 @@ def main():
     print(f"  angle jitter   RMS {rms:.2f} encoder steps, largest {np.max(np.abs(dev)):.1f} "
           f"steps ({math.degrees(np.max(np.abs(dev)) * STEP):.2f} deg)")
     print(f"  speed noise    RMS {np.sqrt(np.mean(w ** 2)):.3f} rad/s (omega, after the firmware's filter)")
-    print(f"  hanging angle  {hang:+.2f} deg from +-180 (redo zero_pend if more than about 0.3)")
+    print(f"  hanging angle  {hang:+.2f} deg from +-180 (for information: balancing needs\n"
+          f"                 upright right, not hanging. check_shadow.py measures upright;\n"
+          f"                 THETA_TRIM corrects it. Redoing zero_pend moves both by the same\n"
+          f"                 amount, so it can make upright worse)")
     if swinging:
         print("  -> the pendulum was still swinging, so this is not noise: let it hang until it is "
               "perfectly still (touch it gently to stop it) and run again")

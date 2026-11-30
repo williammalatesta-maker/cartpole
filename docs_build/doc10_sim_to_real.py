@@ -95,7 +95,8 @@ def story():
                ["Command delay", m("compare_runs.py"), m("COMMAND_DELAY") + ", " +
                 m("cartpole.py")],
                ["Sensor delay", m("fit_frequency.py"), m("SENSOR_DELAY") + ", " + m("cartpole.py")],
-               ["Hanging zero", m("test_noise.py"), "the " + m("zero_pend") + " command"],
+               ["Hanging angle", m("test_noise.py"), "Nothing: for information (see " +
+                m("THETA_TRIM") + ")"],
                ["Upright zero error", m("check_shadow.py"), m("THETA_TRIM") + ", " +
                 m("config.h") + " (firmware)"]],
               [1.75 * inch, 1.7 * inch, W - 3.45 * inch]),
@@ -111,8 +112,12 @@ def story():
           "a third of a step (RMS), put the printed number into " + m("ENCODER_NOISE") + " so "
           "training sees the same jitter. More than about 1.5 steps usually means a magnet off "
           "center or too far from the AS5600: fix the sensor rather than the model. The same "
-          "run prints how far 'hanging' is from ±180°; redo " + m("zero_pend") + " if it is "
-          "more than about 0.3°."),
+          "run prints how far 'hanging' reads from ±180°. That is for information only: "
+          "the AS5600 is not perfectly linear, so hanging and upright need not read exactly "
+          "180° apart, and redoing " + m("zero_pend") + " moves both by the same amount. On "
+          "the reference cart-pole, making hanging exact left upright 1.23° off, enough to "
+          "make the PID run into the rail. Correct upright with " + m("THETA_TRIM") + " ("
+          + m("check_shadow.py") + ")."),
 
         P("Delay", H1),
         P("A controller acts on what it measured a moment ago. Every millisecond between the "
