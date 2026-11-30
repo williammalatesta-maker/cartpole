@@ -1,6 +1,8 @@
 // config.h: every number the cart-pole firmware needs, in one place.
 // Values marked "= cartpole.py" must match the simulation, or the
 // simulation stops predicting what the real cart-pole will do.
+// INSTRUCTOR COPY: set up for the reference cart-pole (HOME_END_X 0.156,
+// PEND_DIR -1). On any other cart-pole, use that cart's own values.
 #pragma once
 
 // ---------------- USB serial (the PC link) ----------------
@@ -66,7 +68,8 @@
 // ---------------- Mechanics ----------------
 #define PULLEY_RADIUS  0.00637f      // m        = cartpole.py PULLEY_RADIUS
 #define CART_DIR       (+1)          // flip to -1 if +v moves the cart toward the MOTOR
-#define PEND_DIR       (+1)          // flip to -1 if tipping toward +x reads negative
+#define PEND_DIR       (-1)          // flip if tipping toward +x reads negative.
+                                     // -1: the reference cart-pole (30 Nov 2026)
 #define THETA_TRIM     0.0f          // rad, subtracted from theta: the upright zero error that
                                      // check_shadow.py measures from a PID run (e.g. 0.012f)
 #define X_SOFT_LIMIT   0.10f         // m        = cartpole.py X_SOFT_LIMIT
@@ -99,12 +102,13 @@
                                      // trips on brief dips); 0 = report it only
 #define HOME_TIMEOUT_MS  20000       // give up (fault) if no stop is found (room for a
                                      // full rail length at HOME_SPEED)
-#define HOME_END_X       0.12f       // m the cart travels from the rail's center until it
+#define HOME_END_X       0.156f      // m the cart travels from the rail's center until it
                                      // touches the homing end stop (positive for either end).
                                      // With the cart centered: the gap between cart and stop.
                                      // Wrong, and home stops off center: the cart then runs
-                                     // into a soft limit early on one side. PLACEHOLDER:
-                                     // section 10.2.2 of the model verification guide
+                                     // into a soft limit early on one side. 0.156: the
+                                     // reference cart-pole. Section 10.2.2 of the model
+                                     // verification guide
 
 // Swing-up challenge (mode "swing")
 #define CATCH_ANGLE    0.15f         // rad: swing-up hands over to the PID inside this

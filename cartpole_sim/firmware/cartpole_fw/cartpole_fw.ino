@@ -62,7 +62,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.4"
+#define FW_VERSION "1.3.5"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -328,6 +328,11 @@ void handleCommand(const char* text) {
   } else if (!strcmp(cmd, "status")) {
     JsonDocument r;
     r["version"] = FW_VERSION;
+    r["home_end_x"] = HOME_END_X;          // per-cart settings (config.h): check these
+    r["x_soft_limit"] = X_SOFT_LIMIT;      // are yours after uploading a new config.h
+    r["cart_dir"] = CART_DIR;
+    r["pend_dir"] = PEND_DIR;
+    r["theta_trim"] = THETA_TRIM;
     r["plan_ms"] = STEP_PLANNING_MS;       // delay settings (config.h)
     r["task_ms"] = STEP_TASK_MS;
     r["enc_filter"] = 16 >> (ENC_SLOW_FILTER & 3);
@@ -858,6 +863,9 @@ void setup() {
                   ENC_SLOW_FILTER == 0 || encFilterOk() ? "" : " (SETTING IT FAILED)");
   Serial.printf("step generator plans %d ms ahead, refilled every %d ms\n",
                 STEP_PLANNING_MS, STEP_TASK_MS);
+  Serial.printf("cart settings: HOME_END_X %.1f mm, X_SOFT_LIMIT %.1f mm, CART_DIR %+d, "
+                "PEND_DIR %+d, THETA_TRIM %.4f rad (are these yours?)\n",
+                HOME_END_X * 1000, X_SOFT_LIMIT * 1000, CART_DIR, PEND_DIR, THETA_TRIM);
 
   prefs.begin("cartpole", false);
   pendDown = prefs.getFloat("pendDown", 0.0f);

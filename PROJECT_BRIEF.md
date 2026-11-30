@@ -64,7 +64,7 @@ The user's real pendulum has l_e = 0.2637 m (pivot to ball center 0.303 m).
 | `cartpole_rl_guide.pdf` | Step 12 |
 | `cartpole_rl_deploy_guide.pdf` | Step 13: export, quantization, shadow test, controller comparison |
 | `cartpole_swingup_challenge.pdf` | Step 14 |
-| `cartpole_firmware_reference.pdf` | Firmware 1.3.4 (companion) |
+| `cartpole_firmware_reference.pdf` | Firmware 1.3.5 (companion) |
 | `cartpole_rl_troubleshooting.pdf` | Companion |
 | `cartpole_sim_to_real.pdf` | Companion: the ladder of tests, what goes where, delay, practical limits, longer rails |
 
@@ -123,7 +123,7 @@ network: 48/50 (PID 49/50).
   fixed 0.10 m scale. Dividing by `X_SOFT_LIMIT` made it worse.
 - Kicks gain little beyond ±200 mm.
 
-**Firmware 1.3.4:**
+**Firmware 1.3.5:**
 - version banner;
 - kick command;
 - `nnswing` mode with a PID or network catch;
@@ -143,7 +143,7 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
 - **30 Nov: swing-up ran out of track and the PID got jerkier on the real cart-pole
   (firmware 1.3.3).**
   - Swing-up: the solved firmware's `swingup.h` used the placeholder pendulum, so it
-    misjudged the swing's energy, arrived too fast and ran out of track. 1.3.4 uses the
+    misjudged the swing's energy, arrived too fast and ran out of track. 1.3.5 uses the
     measured pendulum (m 54 g, L_CG 183.5 mm, I_pivot 2.609e-3 kg m^2, l_e 263 mm) and
     `E_AIM = 1.04`. Simulated with that pendulum, 90/90 swing-ups were caught and
     balanced; the placeholder numbers gave 0/90.
@@ -157,7 +157,9 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   from the pivot axis to the rod's end), end ball 21 g (25 mm across, center 303 mm
   from the pivot), carriage 134.5 g. Reference cart HOME_END_X = 0.156 m (the default
   0.12 would home 36 mm off center; the swing-up's 71-78 mm excursion then passes the
-  100 mm soft limit on the motor side). Free swing: T0 1.0294 s, l_e 263.3 mm, damping
+  100 mm soft limit on the motor side). Reference cart PEND_DIR = -1; everything else
+  in config.h at the defaults. The solved firmware's config.h now has these values;
+  1.3.5 prints the per-cart settings at startup and in `status`. Free swing: T0 1.0294 s, l_e 263.3 mm, damping
   7.03e-5, frictionloss 7.23e-5.
 
 - **The real cart-pole shakes rapidly (about 4-6 Hz) with the network; the PID is
@@ -170,7 +172,7 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   4. retrain.
 
   Also run `check_shadow.py` for the zero error.
-- None of the new sim-to-real tests (noise, frequency, delays) or firmware 1.3.4 has run
+- None of the new sim-to-real tests (noise, frequency, delays) or firmware 1.3.5 has run
   on real hardware yet. They were checked in simulation and through `fake_cartpole.py`.
 - Possible guide change: tell students to keep the off-center reward scale fixed
   (0.10 m) if the track changes.

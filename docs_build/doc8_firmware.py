@@ -12,7 +12,7 @@ fn = lambda s: m(s)
 
 s = [P("STEPS 8 TO 14 &nbsp;·&nbsp; A REFERENCE FOR THE FIRMWARE", kicker),
      P("Inside the Firmware", title),
-     P("How cartpole_fw is organized and what its main functions do (version 1.3.4)", subtitle),
+     P("How cartpole_fw is organized and what its main functions do (version 1.3.5)", subtitle),
      P("You can run the whole course without reading the firmware: the guides say which "
        "lines to change. This reference is for when you want to know what happens between "
        "a command from the PC and a step pulse to the motor, to debug something odd, or to "
@@ -58,7 +58,7 @@ s = [P("STEPS 8 TO 14 &nbsp;·&nbsp; A REFERENCE FOR THE FIRMWARE", kicker),
      *N(["<b>Driver off.</b> EN high (driver disabled), STEP and DIR low, before anything "
          "else, so the motor cannot twitch while the ESP32 boots.",
          "<b>Serial port</b> at 921600 baud, then the version line "
-         "(" + fn("cartpole_fw 1.3.4 (built ...)") + ").",
+         "(" + fn("cartpole_fw 1.3.5 (built ...)") + ").",
          "<b>I2C</b> for the encoder, at 400 kHz with a 2 ms timeout, so a missing encoder "
          "cannot stall the loop.",
          "<b>TMC2209 over its UART:</b> current from " + fn("MOTOR_RMS_MA") + " only (the "
@@ -72,7 +72,7 @@ s = [P("STEPS 8 TO 14 &nbsp;·&nbsp; A REFERENCE FOR THE FIRMWARE", kicker),
          " sets it again if the chip ever loses power.",
          "<b>Pendulum zero</b> (" + fn("pendDown") + ") loaded from flash, where " +
          fn("zero_pend") + " saved it. It survives resets.",
-         "Optional WiFi (off in the course), then " + fn("cart-pole ready, firmware 1.3.4") +
+         "Optional WiFi (off in the course), then " + fn("cart-pole ready, firmware 1.3.5") +
          "."]),
      P("It starts in mode <b>off</b>, not homed: the cart is free and its position is "
        "unknown until you run " + fn("home") + " or " + fn("zero") + "."),
@@ -302,7 +302,12 @@ case NNSWING:                                 the swing-up network (nn_swing.h)
        "messages and " + fn("status") + " (" + fn("plan_ms") + ", " + fn("task_ms") + ", " +
        fn("enc_filter") + ") show what is in use. The " + fn("SW_CATCH_...") + " values "
        "must match " + fn("cartpole_swing_env.py") + ". "
-       "Keep a copy of your values: a new firmware download replaces the file."),
+       "Keep a copy of your values: a new firmware download replaces the file. After "
+       "uploading one, check the startup line 'cart settings: ...' or " + fn("status") +
+       " (" + fn("home_end_x") + ", " + fn("x_soft_limit") + ", " + fn("cart_dir") + ", " +
+       fn("pend_dir") + ", " + fn("theta_trim") + "): a wrong " + fn("PEND_DIR") + " shows at "
+       "once, but a wrong " + fn("HOME_END_X") + " only shows as a cart that homes off center "
+       "and runs into a soft limit early on one side."),
 
      P("If you change the firmware", h1),
      *B(["<b>Never wait inside the loop.</b> No " + fn("delay()") + " and no loops that wait "
@@ -360,5 +365,5 @@ case NNSWING:                                 the swing-up network (nn_swing.h)
                 boxtext)])]
 
 build("/home/claude/docs_build/cartpole_firmware_reference.pdf",
-      "Inside the Firmware · cartpole_fw 1.3.4", s)
+      "Inside the Firmware · cartpole_fw 1.3.5", s)
 print("built")
