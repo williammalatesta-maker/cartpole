@@ -62,7 +62,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.3"
+#define FW_VERSION "1.3.4"
 
 #include <Arduino.h>
 #include <WiFi.h>
