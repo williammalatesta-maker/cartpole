@@ -64,7 +64,7 @@ The user's real pendulum has l_e = 0.2637 m (pivot to ball center 0.303 m).
 | `cartpole_rl_guide.pdf` | Step 12 |
 | `cartpole_rl_deploy_guide.pdf` | Step 13: export, quantization, shadow test, controller comparison |
 | `cartpole_swingup_challenge.pdf` | Step 14 |
-| `cartpole_firmware_reference.pdf` | Firmware 1.3.3 (companion) |
+| `cartpole_firmware_reference.pdf` | Firmware 1.3.4 (companion) |
 | `cartpole_rl_troubleshooting.pdf` | Companion |
 | `cartpole_sim_to_real.pdf` | Companion: the ladder of tests, what goes where, delay, practical limits, longer rails |
 
@@ -123,7 +123,7 @@ network: 48/50 (PID 49/50).
   fixed 0.10 m scale. Dividing by `X_SOFT_LIMIT` made it worse.
 - Kicks gain little beyond ±200 mm.
 
-**Firmware 1.3.3:**
+**Firmware 1.3.4:**
 - version banner;
 - kick command;
 - `nnswing` mode with a PID or network catch;
@@ -140,6 +140,24 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
 
 ## Open threads
 
+- **30 Nov: swing-up ran out of track and the PID got jerkier on the real cart-pole
+  (firmware 1.3.3).**
+  - Swing-up: the solved firmware's `swingup.h` used the placeholder pendulum, so it
+    misjudged the swing's energy, arrived too fast and ran out of track. 1.3.4 uses the
+    measured pendulum (m 54 g, L_CG 183.5 mm, I_pivot 2.609e-3 kg m^2, l_e 263 mm) and
+    `E_AIM = 1.04`. Simulated with that pendulum, 90/90 swing-ups were caught and
+    balanced; the placeholder numbers gave 0/90.
+  - PID gains: designed gains for l_e 0.263 (53.1 / 7.32 / 0.163 / 0.075 / 0.191) were
+    no better than 54 / 6.5 / 0.22 / 0.10 / 0.22 in simulation, so they are unchanged.
+  - Jerkiness: likely causes are encoder noise (1 step RMS gives 3.4x the jerk in
+    simulation; check `ENC_SLOW_FILTER` and `test_noise.py`), changed delay settings
+    (`status`: plan_ms, task_ms, enc_filter), or per-cart `config.h` values
+    (`HOME_END_X`, directions, `THETA_TRIM`) reset by a new `config.h`.
+- Measured pendulum (student tester's notes): hub 7 g, rod 26 g (306 mm, 293.5 mm
+  from the pivot axis to the rod's end), end ball 21 g (25 mm across, center 303 mm
+  from the pivot), carriage 134.5 g. Free swing: T0 1.0294 s, l_e 263.3 mm, damping
+  7.03e-5, frictionloss 7.23e-5.
+
 - **The real cart-pole shakes rapidly (about 4-6 Hz) with the network; the PID is
   fine.** Simulation shows that 10 ms of delay the model lacks causes exactly this,
   while a zero error only parks the cart off center. The suspect is FastAccelStepper's
@@ -150,7 +168,7 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   4. retrain.
 
   Also run `check_shadow.py` for the zero error.
-- None of the new sim-to-real tests (noise, frequency, delays) or firmware 1.3.3 has run
+- None of the new sim-to-real tests (noise, frequency, delays) or firmware 1.3.4 has run
   on real hardware yet. They were checked in simulation and through `fake_cartpole.py`.
 - Possible guide change: tell students to keep the off-center reward scale fixed
   (0.10 m) if the track changes.
