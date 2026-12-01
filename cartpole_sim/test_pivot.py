@@ -154,7 +154,7 @@ def report(rows, sched, mgl, fl_model, name):
         print(f"  swing loss       {loss:.3f} deg per half swing (fixed part)  ->  moving friction "
               f"about {moving:.2e} N m")
         print(f"                   plus {100 * max(0.0, p_):.1f}% of the swing per half swing (air, grease)")
-        if band is not None and moving > 0:
+        if band is not None and moving > 0 and band >= 2 * 360 / 4096:
             print(f"  sticking ratio   {hold / moving:.1f}  (static / moving: about 1 is a smooth "
                   f"pivot, 2 or more sticks)")
         print(f"  for the model:   frictionloss=\"{moving:.2e}\" on the pivot joint in cartpole.xml")
@@ -165,7 +165,9 @@ def report(rows, sched, mgl, fl_model, name):
     print(f"  near upright, a pivot like this can stay up on its own within about "
           f"+-{band:.2f} deg of vertical")
     if band < 2 * 360 / 4096:
-        print("  (that is within 2 encoder steps: as little as this test can see)")
+        print("  (that is within 2 encoder steps: as little as this test can see. The pivot holds"
+              " no more\n   than it drags while moving: no sign of stiction, so no sticking ratio)")
+        return
 
 
 if __name__ == "__main__":
