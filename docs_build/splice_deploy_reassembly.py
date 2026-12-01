@@ -7,24 +7,33 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pymupdf as f
 from pdfedit import region, snippet
-from hs import Paragraph, body, m
+from hs import Paragraph, body, bullet, m
 
-SRC = os.path.join(HERE, "..", "cartpole_sim", "documents", "cartpole_rl_deploy_guide.pdf")
+SRC = "/tmp/deploy_before.pdf"   # the guide before this splice: git show a27a8fe~1:cartpole_sim/documents/cartpole_rl_deploy_guide.pdf
 OUT = "/tmp/cartpole_rl_deploy_guide.pdf"
 src = f.open(SRC)
 P8, P9 = 7, 8                                 # page indexes
 
-para = Paragraph(
-    "<b>After any reassembly.</b> The cart-pole is made of 3D-printed parts, so taking the "
-    "pendulum, pivot or encoder mount apart and putting it back can shift the magnet against "
-    "the sensor by a fraction of a degree, even when nothing seems to have moved. Every time "
-    "it has been taken apart: let the pendulum hang perfectly still and redo " + m("zero_pend") +
-    ", then repeat the zero check above and add the value " + m("check_shadow.py") +
-    " prints to " + m("THETA_TRIM") + " until it reads near 0. A new " + m("zero_pend") +
-    " makes the old " + m("THETA_TRIM") + " wrong, because the trim is measured from the "
-    "hanging zero. If the PID now walks into the rail, set " + m("THETA_TRIM") +
-    " to 0, upload, and start the zero check again.", body)
-sn, s_top, s_bot = snippet([para], "/tmp/reasm_snip.pdf")
+story = [
+    Paragraph(
+        "<b>After any reassembly.</b> The cart-pole is made of 3D-printed parts, so taking the "
+        "pendulum, pivot or encoder mount apart and putting it back can shift the magnet against "
+        "the sensor by a fraction of a degree, even when nothing seems to have moved. Every time "
+        "it has been taken apart:", body),
+    Paragraph("Let the pendulum hang perfectly still and send " + m("zero_pend") + ".",
+              bullet, bulletText="1."),
+    Paragraph("Leave " + m("THETA_TRIM") + " as it is (do not set it to 0: most of it comes "
+              "from the encoder itself and changes little) and run the shadow test above.",
+              bullet, bulletText="2."),
+    Paragraph(m("check_shadow.py") + " prints a correction. Add it to " + m("THETA_TRIM") +
+              " in " + m("config.h") + " (for example 0.0470 + 0.0035 = 0.0505) and upload.",
+              bullet, bulletText="3."),
+    Paragraph("Run the shadow test again; repeat 3 and 4 until the zero error is under 0.1°.",
+              bullet, bulletText="4."),
+    Paragraph("If the PID cannot balance for the test, check that the magnet and encoder are "
+              "seated firmly, then start again.", body),
+]
+sn, s_top, s_bot = snippet(story, "/tmp/reasm_snip.pdf")
 
 TABLE_END, HEAD_8 = 221.5, 245.8              # table's last rule; the 13.8 heading
 Y = TABLE_END + 12.0                          # paragraph top
@@ -50,5 +59,12 @@ pg.show_pdf_page(pg.rect, region(src, P9, 740, 792), 0)
 
 out.insert_pdf(src, from_page=P9 + 1)
 out.set_metadata(src.metadata)
-out.save(OUT, garbage=3, deflate=True)
+out.save(OUT + ".tmp", garbage=3, deflate=True)
+
+# item 3 of the zero check: check_shadow.py prints an amount to add, not a value to set
+from pdfedit import replace_in_line
+d = f.open(OUT + ".tmp")
+replace_in_line(d[6], "as the PID does. Set", "as the PID does. Correct")
+replace_in_line(d[6], " to the value it prints,", " by the value it prints,")
+d.save(OUT, garbage=3, deflate=True)
 print("wrote", OUT)
