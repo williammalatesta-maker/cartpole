@@ -207,3 +207,4 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   pendulum.
 
 - 2026-12-01: added `test_pivot.py` (pivot static/moving friction from hanging swings), checked on an ideal dry-friction pendulum (moving friction within 1%, holding band reads ~80% of true) and MuJoCo (moving friction exact; MuJoCo's soft friction creeps so its band reads low).
+- 2026-12-01: real PID sway depends on kix (0.05: 9.3 mm, 0.10: 3.4 mm, 0.15: 0.6 mm RMS after settling); the model shows none of this even with stiff pivot friction. Added `test_rail.py` to look for a position-dependent angle error (rail tilt/bow), the leading suspect. kix 0.15 pending a kick-margin check on the real cart.

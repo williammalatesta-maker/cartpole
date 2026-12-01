@@ -82,6 +82,7 @@ guide says where to go after it.
 - `test_noise.py`: sensor jitter and the hanging zero; sets `ENCODER_NOISE` in `cartpole.py`.
 - `test_frequency.py`, `fit_frequency.py`: swing size and timing at 7 frequencies, real against simulated; measures the sensor delay (`SENSOR_DELAY`). See `cartpole_sim_to_real.pdf`.
 - `test_pivot.py`: pivot friction from 8 small hanging swings: static (where it stops), moving (how fast swings die) and their ratio. Run after each change to the pivot; `--analyse CSV` re-reads a saved run.
+- `test_rail.py`: hanging rest angle at 5 positions along the rail: whether the rail tilts or bows, so "upright" reads differently with cart position, and how much that changes the PID's centering (kpx). `--analyse CSV` re-reads a saved run.
 
 **PID**
 
