@@ -7,7 +7,7 @@
 
 struct PidGains {
   float kp = 54.0f, ki = 0.0f, kd = 6.5f;      // angle loop
-  float kpx = 0.22f, kix = 0.10f, kdx = 0.22f; // position loop
+  float kpx = 0.22f, kix = 0.15f, kdx = 0.22f; // position loop (kix: see pid_balance.py)
 };
 
 class BalancePID {

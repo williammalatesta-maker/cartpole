@@ -39,7 +39,10 @@ from cartpole import CartPole
 # Work these out in sections 11.3 and 11.4 of cartpole_pid_guide.pdf, then tune
 # them in section 11.5. Start with the position loop OFF (kpx = kix = kdx = 0).
 GAINS = dict(kp=54.0, ki=0.0, kd=6.5,        # angle loop:  a per rad, per rad*s, per rad/s
-             kpx=0.22, kix=0.10, kdx=0.22)   # position loop: rad per m, per m*s, per m/s
+             kpx=0.22, kix=0.15, kdx=0.22)   # position loop: rad per m, per m*s, per m/s
+# kix 0.15, not 0.10: on the reference cart-pole the larger integral holds down a slow
+# (0.25-0.35 Hz) sway the model does not show: kix 0.05 / 0.10 / 0.15 gave 9.3 / 3.4 / 0.6 mm
+# RMS of cart motion standing still (1 Dec 2026), with the same kick margin (8 m/s^2).
 THETA_REF_MAX = 0.10      # rad, most lean the position loop may ask for
 A_MAX = 15.0              # m/s^2, acceleration limit
 V_MAX = 0.8               # m/s, speed command limit
