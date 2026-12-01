@@ -39,3 +39,13 @@ Result (instructor/trained_example, 30 Nov 2026), on this model with these delay
   Stays calm (accel ~0.3 m/s^2) up to 10 ms command + 4 ms sensor delay; the
   previous network shook at 5 ms + 4 ms and fell apart from 5 ms + 6 ms.
 The swing-up network (nn_swing.h) is still the placeholder model's.
+
+Training against the pivot friction (1 Dec 2026) did NOT remove the sway; it made it
+worse. All on this model with stiff friction, sway tested at 3e-4 N m:
+  PIVOT_FRICTION = (1e-4, 4e-4), from scratch          70 mm at 0.25 Hz (real cart: 10.5 mm)
+  stronger centering reward (x and v penalties), from scratch: falls in 2-3 s
+  the same, fine-tuned from trained_example (500k)     37-52 mm at 0.3-0.4 Hz
+  trained_example as it is                             5-7 mm at 0.5 Hz
+The PID handles it (0.1-0.2 mm at 3e-4; sways from 4e-4), with or without kix,
+so a memoryless controller can; PPO just does not find one. Fix the pivot
+instead: below ~1e-4 N m trained_example sways < 0.5 mm. Leave PIVOT_FRICTION = None.
