@@ -74,7 +74,7 @@ def main(path="models/best_model.zip"):
     try:
         from cartpole_env import load_policy_fn
         exported = load_policy_fn()
-        obs = np.random.default_rng(0).uniform(-1, 1, size=(500, 5)).astype(np.float32)
+        obs = np.random.default_rng(0).uniform(-1, 1, size=(500, len(OBS_SCALE))).astype(np.float32)
         diff = max(abs(act(o) - exported(o / OBS_SCALE)) for o in obs)
         print(f"4. export:   largest difference {diff:.2e}   "
               f"{'PASS' if diff < 1e-4 else 'FAIL'}")

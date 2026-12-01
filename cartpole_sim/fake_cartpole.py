@@ -77,6 +77,8 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
     kick_a, kick_ticks = 0.0, 0        # {"cmd":"kick"}: as in the firmware
     last_cmd, stream_dt, last_stream, seq, shadow = time.time(), 0.0, 0.0, 0, False
     nn_out, a_prev = 0.0, 0.0
+    from nn_inputs import NetInputs
+    net_in = NetInputs(5)                 # becomes 6 inputs if the network has int_x
     pid = policy = swing_net = None
     sw_prev = 0.0                      # the swing-up network's previous action
     catch_nn = False                   # swing/nnswing: the balancing network catches
@@ -96,6 +98,7 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
         v_ticks = kick_ticks = 0
         if m == "nn":
             a_prev = 0.0
+            net_in.reset()
         if m == "nnswing":
             sw_prev = 0.0
         if m == "off":
@@ -109,7 +112,8 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
         if policy is None:
             from cartpole_env import load_policy_fn
             policy = load_policy_fn()
-        return policy([st["x"], st["v"], st["theta"], st["omega"], a_prev])
+            net_in.n_obs = getattr(policy, "n_obs", 5)
+        return policy(net_in(st["x"], st["v"], st["theta"], st["omega"], a_prev))
 
     def hand_over(pid):
         """As the firmware's handOver(): the PID, or the network with catch nn."""
@@ -118,6 +122,7 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
             from pid_balance import BalancePID
             pid = BalancePID(cp.dt)
         mode, armed, a_prev = ("nn" if catch_nn else "pid"), True, 0.0
+        net_in.reset()
         pid.reset(v_cmd)
         return pid
 
@@ -198,7 +203,7 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
             elif c == "stream":
                 hz = m.get("hz", 0); stream_dt = 1.0 / hz if hz else 0.0; send({"ok": "stream"})
             elif c == "shadow":
-                shadow = bool(m.get("on", 0)); send({"ok": "shadow"})
+                shadow = bool(m.get("on", 0)); net_in.reset(); send({"ok": "shadow"})
             else:
                 send({"error": "unknown cmd"})
 
@@ -259,6 +264,7 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
                         from pid_balance import BalancePID
                         pid = BalancePID(cp.dt)
                     pid.reset(0.0)
+                    net_in.reset()            # the integral starts at arming
                     if mode == "nn":
                         a_prev = 0.0
             elif mode == "pid":
@@ -288,6 +294,8 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
                    "w": s["omega"], "vc": v_cmd, "a": a_cmd, "m": mode, "arm": armed}
             if shadow or mode in ("nn", "nnswing"):
                 row["nn"] = nn_out
+            if (shadow or mode == "nn") and net_in.n_obs > 5:
+                row["ix"] = net_in.int_x
             if kick_ticks > 0:
                 row["k"] = kick_a
             send(row); seq += 1

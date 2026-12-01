@@ -95,6 +95,8 @@ def run_sim(ctrl, pid_file, policy_file, gains):
         pid.reset(0.0)
     else:
         policy = load_policy_fn(policy_file)
+        from nn_inputs import NetInputs
+        net_in = NetInputs(getattr(policy, "n_obs", 5))
     kicks, t_end = schedule()
     s, v_cmd, a_prev, rows = cp.state, 0.0, 0.0, []
     k_i, kick_a, kick_ticks, armed = 0, 0.0, 0, True
@@ -106,7 +108,7 @@ def run_sim(ctrl, pid_file, policy_file, gains):
         if ctrl == "pid":
             v_cmd = pid.step(s); a = pid.a
         else:
-            out = policy([s["x"], s["v"], s["theta"], s["omega"], a_prev]); a_prev = out
+            out = policy(net_in(s["x"], s["v"], s["theta"], s["omega"], a_prev)); a_prev = out
             a = out * NN_A_MAX
             v_cmd = float(np.clip(v_cmd + a * dt, -V_MAX, V_MAX))
         k_now = 0.0

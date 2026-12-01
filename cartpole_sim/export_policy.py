@@ -52,6 +52,9 @@ def main(path="models/best_model.zip"):
         f.write("#pragma once\n")
         f.write(f"#define NN_OBS {n_obs}\n#define NN_H1 {h1}\n#define NN_H2 {h2}\n")
         f.write(f"#define NN_A_MAX {A_MAX:.1f}f\n#define NN_TRAINED 1\n")
+        if n_obs > 5:                       # 6th input: the integral of x (nn_inputs.py)
+            from nn_inputs import I_MAX_X
+            f.write(f"#define NN_I_MAX {I_MAX_X}f   // m*s, clamp of the int_x input\n")
         f.write(f"static const float NN_OBS_SCALE[NN_OBS] = {c_array(OBS_SCALE)};\n")
         f.write(f"static const float NN_W1[NN_H1][NN_OBS] = {c_array(W1)};\n")
         f.write(f"static const float NN_B1[NN_H1] = {c_array(b1)};\n")

@@ -27,21 +27,25 @@ from viewer_tools import balance_viewer
 class NetworkController:
     def __init__(self, path, exported, dt):
         self.dt = dt
+        from nn_inputs import NetInputs
         if exported:
             f = load_policy_fn()                       # numpy copy of mlp.h
             self.act = lambda raw: f(raw)
+            self.inputs = NetInputs(getattr(f, "n_obs", 5), self.dt)
         else:
             from stable_baselines3 import PPO
             model = PPO.load(path, device="cpu")
+            self.inputs = NetInputs(model.observation_space.shape[0], self.dt)
             self.act = lambda raw: float(np.clip(model.predict(
                 np.asarray(raw, dtype=np.float32) * OBS_SCALE, deterministic=True)[0][0], -1, 1))
         self.reset()
 
     def reset(self):
         self.v_cmd, self.a_prev = 0.0, 0.0
+        self.inputs.reset()
 
     def step(self, s):
-        a = self.act([s["x"], s["v"], s["theta"], s["omega"], self.a_prev])
+        a = self.act(self.inputs(s["x"], s["v"], s["theta"], s["omega"], self.a_prev))
         self.a_prev = a
         self.v_cmd = float(np.clip(self.v_cmd + a * A_MAX * self.dt, -V_MAX, V_MAX))
         return self.v_cmd

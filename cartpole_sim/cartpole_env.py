@@ -219,4 +219,5 @@ def load_policy_fn(path="policy_weights.npz"):
         h = np.tanh(w["W1"] @ h + w["b1"])
         h = np.tanh(w["W2"] @ h + w["b2"])
         return float(np.clip(w["W3"] @ h + w["b3"], -1.0, 1.0))
+    policy.n_obs = len(w["obs_scale"])          # 5, or 6 with int_x (nn_inputs.py)
     return policy

@@ -62,7 +62,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.7"
+#define FW_VERSION "1.3.8"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -140,6 +140,10 @@ float vCmd = 0;                        // speed handed to the step generator
 float aCmd = 0;                        // controller acceleration (pid/nn/swing)
 float stepAccel = STEP_ACCEL;
 float nnAction = 0, aPrevNN = 0;
+float intXNN = 0;                      // integral of x, the 6th network input (NN_OBS 6)
+#ifndef NN_I_MAX
+#define NN_I_MAX 0.5f                  // m*s, = I_MAX_X in nn_inputs.py (the PID's clamp)
+#endif
 float aPrevSW = 0;                     // the swing-up network's previous action
 bool catchWithNN = false;              // swing/nnswing: the balancer that catches it
 uint32_t nnMicros = 0;                 // how long the network took last time (us)
@@ -301,7 +305,7 @@ void setMode(Mode m) {
   mode = m;
   armed = false;
   vTarget = 0; vCmd = 0; aCmd = 0; vTicks = 0; kickTicks = 0;
-  if (m == NN) aPrevNN = 0;
+  if (m == NN) { aPrevNN = 0; intXNN = 0; }
   if (m == NNSWING) aPrevSW = 0;
   if (m == OFF) {
     stepper->forceStop();
@@ -452,6 +456,7 @@ void handleCommand(const char* text) {
     reply("ok", "stream");
   } else if (!strcmp(cmd, "shadow")) {
     shadow = (d["on"] | 0) != 0;
+    intXNN = 0;
     reply("ok", "shadow");
   } else if (!strcmp(cmd, "enc")) {
     encCheck();
@@ -482,7 +487,13 @@ void pollNetwork() {
 // Build the network's observation EXACTLY as cartpole_env.py does.
 float runNetwork() {
   uint32_t t0 = micros();
+#if NN_OBS > 5
+  // the integral of x, exactly as nn_inputs.py: add x*dt, then clamp
+  intXNN = constrain(intXNN + x / CONTROL_HZ, -NN_I_MAX, NN_I_MAX);
+  float obs[NN_OBS] = {x, v, theta, omega, aPrevNN, intXNN};
+#else
   float obs[NN_OBS] = {x, v, theta, omega, aPrevNN};
+#endif
   float out = mlp_policy(obs);
   nnMicros = micros() - t0;
   return out;
@@ -503,7 +514,7 @@ void handOver() {
   mode = catchWithNN ? NN : PID;
   armed = true;
   pid.reset(vCmd);
-  aPrevNN = 0;
+  aPrevNN = 0; intXNN = 0;
 }
 
 // Can the PID take over from the swing-up network? (catchable() in cartpole_swing_env.py)
@@ -651,6 +662,7 @@ void controlStep(float dt) {
           armed = true;
           pid.reset(0);
           if (mode == NN) aPrevNN = 0;
+          intXNN = 0;                  // the integral starts at arming (also for shadow)
         }
         break;
       }
@@ -684,6 +696,9 @@ void sendTelemetry() {
   d["vc"] = vCmd; d["a"] = aCmd;
   if (kickTicks > 0) d["k"] = kickA;   // a kick is acting this period
   if (shadow || mode == NN || mode == NNSWING) d["nn"] = nnAction;
+#if NN_OBS > 5
+  if (shadow || mode == NN) d["ix"] = intXNN;   // check_shadow.py rebuilds the input from it
+#endif
   d["m"] = MODE_NAMES[mode]; d["arm"] = armed;
   sendJson(d);
 }

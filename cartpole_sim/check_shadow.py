@@ -34,6 +34,8 @@ if len(sys.argv) < 2:
 d = load_csv(sys.argv[1])
 n = np.array(d["n"])
 nn = np.array(d.get("nn", [float("nan")] * len(n)), dtype=float)
+ix = np.array([v if isinstance(v, float) else float("nan")
+               for v in d.get("ix", [float("nan")] * len(n))], dtype=float)
 try:
     policy = load_policy_fn()
 except FileNotFoundError:
@@ -50,6 +52,10 @@ else:
         if n[k] != n[k - 1] + 1 or not np.isfinite(nn[k - 1]) or not np.isfinite(nn[k]):
             continue                   # a lost packet breaks the previous-action chain
         obs = [d["x"][k], d["v"][k], d["theta"][k], d["omega"][k], nn[k - 1]]
+        if getattr(policy, "n_obs", 5) > 5:       # int_x, as the firmware reported it
+            if not np.isfinite(ix[k]):
+                continue
+            obs.append(ix[k])
         diffs.append(abs(policy(obs) - nn[k]))
         used += 1
     diffs = np.array(diffs)

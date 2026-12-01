@@ -346,6 +346,8 @@ def save_csv(rows, path):
     keys = ["t", "x", "v", "th", "w", "vc", "a", "nn", "m", "arm", "n", "k"]
     names = ["t", "x", "v", "theta", "omega", "v_cmd", "a_cmd", "nn", "mode",
              "armed", "n", "kick"]
+    if any("ix" in r for r in rows):      # a 6-input network's int_x (firmware 1.3.8+)
+        keys.append("ix"); names.append("ix")
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(names)

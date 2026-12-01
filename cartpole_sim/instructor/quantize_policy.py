@@ -101,7 +101,7 @@ def report(name, policy, env, ref=None):
     ok, lean = test(policy, env)
     line = f"{name:<22} survived {ok:2d}/{N_EPISODES}   RMS lean {lean:5.2f} deg"
     if ref is not None:
-        obs = np.random.default_rng(0).uniform(-1, 1, (500, 5)) / OBS_SCALE
+        obs = np.random.default_rng(0).uniform(-1, 1, (500, len(OBS_SCALE))) / OBS_SCALE
         diff = max(abs(policy(o) - ref(o)) for o in obs)
         line += f"   largest output change {diff:.3f}"
     print(line, flush=True)

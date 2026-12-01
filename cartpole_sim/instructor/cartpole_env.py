@@ -34,6 +34,7 @@ import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 from cartpole import CartPole, X_SOFT_LIMIT, SENSOR_DELAY
+from nn_inputs import I_MAX_X
 
 A_MAX = 15.0                  # m/s^2 for action = 1  (firmware NN_A_MAX)
 V_MAX = 0.8                   # m/s speed command limit (firmware V_MAX)
@@ -54,6 +55,13 @@ FLICK_OMEGA = (0.3, 1.5)      # rad/s, size of a flick
 THETA_OFFSET = 0.015          # rad (~0.9 deg): largest encoder zero error trained for
 OBS_SCALE = np.array([10.0, 2.0, 5.0, 0.2, 1.0], dtype=np.float32)
 OBS_NAMES = ["x", "v", "theta", "omega", "a_prev"]
+
+# A sixth input: the integral of x, as the PID's kix uses it (nn_inputs.py). The
+# firmware (1.3.8 and later) adds it when the exported network has 6 inputs.
+INTEGRAL_INPUT = False
+if INTEGRAL_INPUT:
+    OBS_SCALE = np.append(OBS_SCALE, np.float32(2.0))   # +-0.5 m*s (the clamp) -> +-1
+    OBS_NAMES = OBS_NAMES + ["int_x"]
 
 # True while cartpole.xml still has its PLACEHOLDER numbers (training before
 # the real cart-pole is built and measured). The physics is then much less
@@ -79,7 +87,7 @@ class CartPoleBalanceEnv(gym.Env):
         self.pushes = PUSHES and randomize if pushes is None else pushes
         self.start_angle = start_angle
         self.max_steps = round(EPISODE_SECONDS / self.cp.dt)
-        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(5,), dtype=np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(len(OBS_NAMES),), dtype=np.float32)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(1,), dtype=np.float32)
         m = self.cp.model
         self._nominal = {
@@ -140,6 +148,7 @@ class CartPoleBalanceEnv(gym.Env):
         self.next_push = self._push_gap() if self.pushes else None
         self.v_cmd = 0.0
         self.a_prev = 0.0
+        self.int_x = 0.0                                    # INTEGRAL_INPUT only
         self.queue = [0.0] * (self.delay + 1)
         self.steps = 0
         return self._get_obs(s), {}
@@ -172,6 +181,7 @@ class CartPoleBalanceEnv(gym.Env):
         self.cp.set_velocity(self.queue.pop(0))          # optional extra delay
         s = self.cp.step()
         self.steps += 1
+        self.int_x = float(np.clip(self.int_x + s["x"] * self.cp.dt, -I_MAX_X, I_MAX_X))
 
         reward = self._reward(s, a)
         fell = abs(s["theta"]) > FALL_ANGLE or abs(s["x"]) > X_SOFT_LIMIT
@@ -183,8 +193,10 @@ class CartPoleBalanceEnv(gym.Env):
 
     # --------------------------------------------- the design decisions
     def _get_obs(self, s):
-        raw = np.array([s["x"], s["v"], s["theta"] + self.theta_offset,
-                        s["omega"], self.a_prev], dtype=np.float32)
+        raw = [s["x"], s["v"], s["theta"] + self.theta_offset, s["omega"], self.a_prev]
+        if INTEGRAL_INPUT:
+            raw.append(self.int_x)
+        raw = np.array(raw, dtype=np.float32)
         return raw * OBS_SCALE
 
     def _reward(self, s, a):
@@ -210,4 +222,5 @@ def load_policy_fn(path="policy_weights.npz"):
         h = np.tanh(w["W1"] @ h + w["b1"])
         h = np.tanh(w["W2"] @ h + w["b2"])
         return float(np.clip(w["W3"] @ h + w["b3"], -1.0, 1.0))
+    policy.n_obs = len(w["obs_scale"])          # 5, or 6 with int_x (nn_inputs.py)
     return policy

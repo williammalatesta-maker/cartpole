@@ -49,8 +49,8 @@ try:
     base = np.asarray(env._get_obs(state()), dtype=float)
 except Exception as e:
     raise SystemExit(f"  [FIX ] _get_obs() crashed: {e!r}")
-if base.shape != (5,):
-    say(BAD, f"it returns {base.shape} numbers; it should return 5: {', '.join(names)}")
+if base.shape != (len(names),):
+    say(BAD, f"it returns {base.shape} numbers; it should return {len(names)}: {', '.join(names)}")
 elif not np.all(np.isfinite(base)):
     say(BAD, "it returns NaN or infinity")
 elif np.any(np.abs(base) > 1e-6):
@@ -62,7 +62,7 @@ tests = [("x", state(x=0.05), "cart 50 mm right of center"),
          ("v", state(v=0.3), "cart moving right at 0.3 m/s"),
          ("theta", state(theta=0.1), "pendulum leaning right 0.1 rad"),
          ("omega", state(omega=2.0), "pendulum falling right at 2 rad/s")]
-if base.shape == (5,):
+if base.shape == (len(names),):
     for i, (name, s, words) in enumerate(tests):
         o = np.asarray(env._get_obs(s), dtype=float) - base
         moved = [j for j in range(5) if abs(o[j]) > 1e-6]
@@ -99,7 +99,10 @@ if base.shape == (5,):
         st = state(*rng.uniform([-0.09, -0.6, -0.4, -4], [0.09, 0.6, 0.4, 4]))
         env.a_prev = float(rng.uniform(-1, 1))
         mine = np.asarray(env._get_obs(st), dtype=float)
-        fw = np.array([st["x"], st["v"], st["theta"], st["omega"], env.a_prev]) * ce.OBS_SCALE
+        fw = [st["x"], st["v"], st["theta"], st["omega"], env.a_prev]
+        if len(ce.OBS_SCALE) > 5:                 # INTEGRAL_INPUT: int_x as the 6th input
+            fw.append(getattr(env, "int_x", 0.0))
+        fw = np.array(fw) * ce.OBS_SCALE
         worst = max(worst, float(np.max(np.abs(mine - fw))))
     env.a_prev = 0.0
     if worst > 1e-4:
