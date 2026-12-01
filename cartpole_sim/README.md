@@ -81,6 +81,7 @@ guide says where to go after it.
 - `test_velocity_step.py`, `compare_runs.py`: 10.3.3, whole-system speed steps (`compare_runs.py` also measures the command delay).
 - `test_noise.py`: sensor jitter and the hanging zero; sets `ENCODER_NOISE` in `cartpole.py`.
 - `test_frequency.py`, `fit_frequency.py`: swing size and timing at 7 frequencies, real against simulated; measures the sensor delay (`SENSOR_DELAY`). See `cartpole_sim_to_real.pdf`.
+- `test_pivot.py`: pivot friction from 8 small hanging swings: static (where it stops), moving (how fast swings die) and their ratio. Run after each change to the pivot; `--analyse CSV` re-reads a saved run.
 
 **PID**
 

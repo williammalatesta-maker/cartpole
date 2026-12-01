@@ -205,3 +205,5 @@ The fake cart-pole has `--zero-error DEG` and `--view`.
   (0.10 m) if the track changes.
 - Offers not yet taken up: retrain the swing-up network for longer rails or a shorter
   pendulum.
+
+- 2026-12-01: added `test_pivot.py` (pivot static/moving friction from hanging swings), checked on an ideal dry-friction pendulum (moving friction within 1%, holding band reads ~80% of true) and MuJoCo (moving friction exact; MuJoCo's soft friction creeps so its band reads low).
