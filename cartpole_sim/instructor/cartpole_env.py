@@ -62,6 +62,13 @@ OBS_NAMES = ["x", "v", "theta", "omega", "a_prev"]
 # has measured values, and retrain (section 12.7 of the RL guide).
 WIDE_RANDOMIZATION = False
 
+# Pivot dry friction, N m: None trains on the model's frictionloss only. A range,
+# e.g. (1e-4, 4e-4), picks a new value each randomized episode. Use it with a stiff
+# pivot friction in cartpole.xml (solreffriction="0.002 1" on pend_hinge): MuJoCo's
+# default friction is soft and lets slow motion creep through, so it misses the
+# slow sway that pivot friction causes on the real cart-pole (test_pivot.py measures it).
+PIVOT_FRICTION = None
+
 
 class CartPoleBalanceEnv(gym.Env):
     metadata = {"render_modes": []}
@@ -84,6 +91,7 @@ class CartPoleBalanceEnv(gym.Env):
             "rail_friction": m.dof_frictionloss[0],
             "rail_damping": m.dof_damping[0],
             "pivot_damping": m.dof_damping[1],
+            "pivot_friction": m.dof_frictionloss[1],
             "f_hold": self.cp.f_hold,          # stepper force (holding force)
         }
 
@@ -116,6 +124,8 @@ class CartPoleBalanceEnv(gym.Env):
         m.dof_frictionloss[0] = n["rail_friction"] * k["fric"]
         m.dof_damping[0] = n["rail_damping"] * k["fric"]
         m.dof_damping[1] = n["pivot_damping"] * k["piv"]
+        m.dof_frictionloss[1] = (r.uniform(*PIVOT_FRICTION)
+                                 if self.randomize and PIVOT_FRICTION else n["pivot_friction"])
         self.cp.f_hold = n["f_hold"] * k["gain"]          # stepper strength
 
     # ------------------------------------------------------------- gym API

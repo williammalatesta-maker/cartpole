@@ -2,7 +2,8 @@ REFERENCE CART-POLE MODEL (instructor)
 
 cartpole.xml + scene.xml: the placeholder model with the reference cart-pole's
 measurements (30 Nov 2026): pendulum hub 7 g, rod 26 g (-12.5..293.5 mm), ball
-21 g at 303 mm; pivot friction from fit_swing.py; rail +-156 mm; carriage
+21 g at 303 mm; pivot damping from fit_swing.py, pivot dry friction
+1.92e-4 N m from test_pivot.py (1 Dec 2026, made stiff with solreffriction); rail +-156 mm; carriage
 134.5 g. Swing period 1.0325 s (measured 1.0294 s).
 
 Measured on the real cart-pole, firmware 1.3.7 with STEP_PLANNING_MS 4,
@@ -22,6 +23,14 @@ To train the trained_example network for this cart-pole:
       X_SOFT_LIMIT = 0.135   COMMAND_DELAY = 1   SENSOR_DELAY = 0.7
   then  python check_env.py ; python train_policy.py ; python export_policy.py
 Training randomizes the sensor delay from 2 ms below to 3 ms above SENSOR_DELAY.
+For the pivot friction set PIVOT_FRICTION = (1e-4, 4e-4) in cartpole_env.py.
+
+Pivot friction (1 Dec 2026): the trained_example network sways +-9 mm at 0.4 Hz
+on the real cart-pole, a steady limit cycle caused by pivot dry friction. The
+model only shows it with stiff friction (solreffriction): 1.92e-4 N m gives
+~1 mm, 3e-4 gives 5-7 mm (matches the real cart, which acts like ~3e-4 near
+upright), 4e-4 gives 11 mm. trained_example was trained before this, with soft
+friction of 7.23e-5.
 
 Result (instructor/trained_example, 30 Nov 2026), on this model with these delays:
   evaluate_policy.py: 100/100, lean 0.36 deg, |x| 38 mm (worst 86), 20/20 pushes

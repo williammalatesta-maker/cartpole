@@ -84,8 +84,10 @@
           damping:      pivot bearing viscous friction, N m s     PLACEHOLDER
           frictionloss: pivot bearing dry friction, N m           PLACEHOLDER
         -->
+        <!-- frictionloss from test_pivot.py (1 Dec 2026); solreffriction makes it a
+             stiff dry friction (MuJoCo's default is soft and creeps at slow motion) -->
         <joint name="pend_hinge" type="hinge" axis="0 1 0"
-               damping="7.03e-05" frictionloss="7.23e-05"/>
+               damping="7.03e-05" frictionloss="1.92e-04" solreffriction="0.002 1"/>
         <!-- Rod: 300 mm long, 40 g. PLACEHOLDER length and mass.
              MuJoCo works out the inertia from the shape. -->
         <geom name="pole" type="capsule" fromto="0 0 -0.0125 0 0 0.2935" size="0.004"
