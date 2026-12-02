@@ -64,6 +64,7 @@ INTEGRAL_INPUT = False
 # It damps the slow centering motion: kdx up, kpx down (network_gains.py, lqr_reward.py).
 # Capped at 1 so fast moves during pushes can't make an upright step negative.
 W_SPEED = 0.0
+W_CENTER = 0.3        # weight of the (x / 0.10 m)^2 centering term (0.3: trained_example)
 if INTEGRAL_INPUT:
     OBS_SCALE = np.append(OBS_SCALE, np.float32(2.0))   # +-0.5 m*s (the clamp) -> +-1
     OBS_NAMES = OBS_NAMES + ["int_x"]
@@ -211,7 +212,7 @@ class CartPoleBalanceEnv(gym.Env):
         effort = a ** 2
         jerk = (a - self.a_prev) ** 2            # change since the last step: chatter
         speed = min((s["v"] / 0.2) ** 2, 1.0)
-        return (1.0 - 0.5 * lean - 0.3 * off_center - W_SPEED * speed
+        return (1.0 - 0.5 * lean - W_CENTER * off_center - W_SPEED * speed
                 - 0.05 * effort - 0.5 * jerk)
 
 
