@@ -64,6 +64,7 @@ INTEGRAL_INPUT = False
 # It damps the slow centering motion: kdx up, kpx down (network_gains.py, lqr_reward.py).
 # Capped at 1 so fast moves during pushes can't make an upright step negative.
 W_SPEED = 0.0
+W_EFFORT = 0.05       # weight of the a^2 effort term (0.05: trained_example)
 W_JERK = 0.5          # weight of the (a - a_prev)^2 jerk term (0.5: trained_example)
 # Per-episode sensor delay: SENSOR_DELAY plus this many 5 ms periods (times the
 # randomization width). (-0.4, 0.6): trained_example.
@@ -217,7 +218,7 @@ class CartPoleBalanceEnv(gym.Env):
         jerk = (a - self.a_prev) ** 2            # change since the last step: chatter
         speed = min((s["v"] / 0.2) ** 2, 1.0)
         return (1.0 - 0.5 * lean - W_CENTER * off_center - W_SPEED * speed
-                - 0.05 * effort - W_JERK * jerk)
+                - W_EFFORT * effort - W_JERK * jerk)
 
 
 # ------------------------------------------------------------------ helpers
