@@ -64,6 +64,10 @@ INTEGRAL_INPUT = False
 # It damps the slow centering motion: kdx up, kpx down (network_gains.py, lqr_reward.py).
 # Capped at 1 so fast moves during pushes can't make an upright step negative.
 W_SPEED = 0.0
+W_JERK = 0.5          # weight of the (a - a_prev)^2 jerk term (0.5: trained_example)
+# Per-episode sensor delay: SENSOR_DELAY plus this many 5 ms periods (times the
+# randomization width). (-0.4, 0.6): trained_example.
+SENSOR_DELAY_SPREAD = (-0.4, 0.6)
 W_CENTER = 0.3        # weight of the (x / 0.10 m)^2 centering term (0.3: trained_example)
 if INTEGRAL_INPUT:
     OBS_SCALE = np.append(OBS_SCALE, np.float32(2.0))   # +-0.5 m*s (the clamp) -> +-1
@@ -129,7 +133,7 @@ class CartPoleBalanceEnv(gym.Env):
             self.delay = int(r.integers(0, 3 if WIDE_RANDOMIZATION else 2))  # extra 5 ms periods
             self.theta_offset = r.uniform(-THETA_OFFSET, THETA_OFFSET) * w   # zero error
             # angle-reading delay around the measured SENSOR_DELAY: 2 ms less to 3 ms more
-            self.cp.sensor_delay = max(0.0, SENSOR_DELAY + r.uniform(-0.4, 0.6) * w)
+            self.cp.sensor_delay = max(0.0, SENSOR_DELAY + r.uniform(*SENSOR_DELAY_SPREAD) * w)
         m.body("cart").mass[0] = n["cart_mass"] * k["cart"]
         m.body("cart").inertia[:] = n["cart_inertia"] * k["cart"]
         m.body("pendulum").mass[0] = n["pend_mass"] * k["pend"]
@@ -213,7 +217,7 @@ class CartPoleBalanceEnv(gym.Env):
         jerk = (a - self.a_prev) ** 2            # change since the last step: chatter
         speed = min((s["v"] / 0.2) ** 2, 1.0)
         return (1.0 - 0.5 * lean - W_CENTER * off_center - W_SPEED * speed
-                - 0.05 * effort - 0.5 * jerk)
+                - 0.05 * effort - W_JERK * jerk)
 
 
 # ------------------------------------------------------------------ helpers
