@@ -59,6 +59,11 @@ OBS_NAMES = ["x", "v", "theta", "omega", "a_prev"]
 # A sixth input: the integral of x, as the PID's kix uses it (nn_inputs.py). The
 # firmware (1.3.8 and later) adds it when the exported network has 6 inputs.
 INTEGRAL_INPUT = False
+
+# Cart-speed penalty, W_SPEED * min((v / 0.2 m/s)^2, 1). 0 trains trained_example's reward.
+# It damps the slow centering motion: kdx up, kpx down (network_gains.py, lqr_reward.py).
+# Capped at 1 so fast moves during pushes can't make an upright step negative.
+W_SPEED = 0.0
 if INTEGRAL_INPUT:
     OBS_SCALE = np.append(OBS_SCALE, np.float32(2.0))   # +-0.5 m*s (the clamp) -> +-1
     OBS_NAMES = OBS_NAMES + ["int_x"]
@@ -205,7 +210,9 @@ class CartPoleBalanceEnv(gym.Env):
                                             # track must not make centering matter less
         effort = a ** 2
         jerk = (a - self.a_prev) ** 2            # change since the last step: chatter
-        return 1.0 - 0.5 * lean - 0.3 * off_center - 0.05 * effort - 0.5 * jerk
+        speed = min((s["v"] / 0.2) ** 2, 1.0)
+        return (1.0 - 0.5 * lean - 0.3 * off_center - W_SPEED * speed
+                - 0.05 * effort - 0.5 * jerk)
 
 
 # ------------------------------------------------------------------ helpers
