@@ -51,7 +51,10 @@ def main(path="models/best_model.zip"):
         f.write(f"// Observation order: {', '.join(OBS_NAMES)} (raw units, scaled below)\n")
         f.write("#pragma once\n")
         f.write(f"#define NN_OBS {n_obs}\n#define NN_H1 {h1}\n#define NN_H2 {h2}\n")
+        from nn_inputs import weights_id
+        nn_id = weights_id("policy_weights.npz")
         f.write(f"#define NN_A_MAX {A_MAX:.1f}f\n#define NN_TRAINED 1\n")
+        f.write(f'#define NN_ID "{nn_id}"   // fingerprint of the weights (status: nn_id)\n')
         if n_obs > 5:                       # 6th input: the integral of x (nn_inputs.py)
             from nn_inputs import I_MAX_X
             f.write(f"#define NN_I_MAX {I_MAX_X}f   // m*s, clamp of the int_x input\n")
@@ -62,6 +65,7 @@ def main(path="models/best_model.zip"):
         f.write(f"static const float NN_B2[NN_H2] = {c_array(b2)};\n")
         f.write(f"static const float NN_W3[NN_H2] = {c_array(W3)};\n")
         f.write(f"static const float NN_B3 = {b3:.8e}f;\n")
+    print(f"network fingerprint (NN_ID) {nn_id}: the firmware reports it at startup and as nn_id")
     print(f"wrote {HEADER}  ({n_obs} -> {h1} -> {h2} -> 1, "
           f"{W1.size + b1.size + W2.size + b2.size + W3.size + 1} numbers)")
 

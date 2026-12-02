@@ -78,6 +78,11 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
     last_cmd, stream_dt, last_stream, seq, shadow = time.time(), 0.0, 0.0, 0, False
     nn_out, a_prev = 0.0, 0.0
     from nn_inputs import NetInputs
+    try:                                  # the fake "board" runs policy_weights.npz from here
+        from nn_inputs import weights_id
+        FAKE_NN_ID = weights_id("policy_weights.npz")
+    except (OSError, KeyError):
+        FAKE_NN_ID = "none"
     net_in = NetInputs(5)                 # becomes 6 inputs if the network has int_x
     pid = policy = swing_net = None
     sw_prev = 0.0                      # the swing-up network's previous action
@@ -151,6 +156,7 @@ def main(port=9000, reply_port=9001, start_theta=math.pi, view=False):
                 send({"pong": "fake cartpole 1.3.1", "mode": mode})
             elif c == "status":
                 send({"mode": mode, "armed": armed, "x": s["x"], "nn_trained": 1, "nn_us": 0,
+                      "nn_id": FAKE_NN_ID,
                       "sw_trained": int(os.path.exists("swing_weights.npz")),
                       "gains": dict(pid.g) if pid else {}, "accel": cp.step_accel,
                       "theta": s["theta"], "homed": homed, "enc": "ok", "magnet": "ok"})

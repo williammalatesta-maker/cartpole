@@ -43,6 +43,17 @@ a = p.parse_args()
 cp = RealCartPole(None if a.port == "auto" else a.port)
 st = cp.status()
 print(f"connected: mode {st['mode']}, homed {st['homed']}, step ramp {st.get('accel')} m/s^2")
+import os
+if a.mode == "nn" or a.shadow or a.catch == "nn":
+    board = st.get("nn_id", "?")                 # "?": firmware before 1.3.9
+    here = None
+    if os.path.exists("policy_weights.npz"):
+        from nn_inputs import weights_id
+        here = weights_id("policy_weights.npz")
+    print(f"network on the board: {board}; policy_weights.npz here: {here or 'none'}")
+    if here and board not in ("?", here):
+        print("  WARNING: they differ, so check_shadow.py will FAIL its arithmetic check.\n"
+              "  Upload the nn_policy.h that goes with this policy_weights.npz, or copy the right npz here.")
 if st.get("enc", "ok") != "ok":
     raise SystemExit(f"pendulum encoder: {st['enc']} (magnet {st.get('magnet')}). "
                      "Type enc in the Serial Monitor to check it (section 8.4 of the build guide).")

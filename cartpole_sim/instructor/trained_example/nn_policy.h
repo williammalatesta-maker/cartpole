@@ -6,6 +6,7 @@
 #define NN_H2 32
 #define NN_A_MAX 15.0f
 #define NN_TRAINED 1
+#define NN_ID "cf3e7600"   // fingerprint of the weights (status: nn_id)
 static const float NN_OBS_SCALE[NN_OBS] = {1.00000000e+01f, 2.00000000e+00f, 5.00000000e+00f, 2.00000003e-01f, 1.00000000e+00f};
 static const float NN_W1[NN_H1][NN_OBS] = {
   {1.88886166e-01f, 2.73144424e-01f, 8.84005576e-02f, 5.90951405e-02f, -1.22027777e-01f},

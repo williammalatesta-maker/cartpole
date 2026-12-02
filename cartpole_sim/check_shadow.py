@@ -62,6 +62,11 @@ else:
     print(f"{used} rows checked (telemetry must be streamed at 200 Hz)")
     print(f"largest difference {diffs.max():.2e}, typical {np.median(diffs):.2e}   "
           f"{'PASS' if diffs.max() < 1e-3 else 'FAIL: see section 13.7 of the RL deploy guide'}")
+    if diffs.max() >= 1e-3 and np.median(diffs) < 0.05:
+        from nn_inputs import weights_id
+        print(f"  small but steady differences usually mean a different network is on the board:\n"
+              f"  this policy_weights.npz is {weights_id('policy_weights.npz')}; the board reports its\n"
+              f"  network at startup and as nn_id in cp.status()")
 
 # ---- the upright zero error, and how the suggestion compares with the PID
 t = np.array(d["t"]); th = np.array(d["theta"], dtype=float)

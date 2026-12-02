@@ -62,7 +62,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.8"
+#define FW_VERSION "1.3.9"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -143,6 +143,9 @@ float nnAction = 0, aPrevNN = 0;
 float intXNN = 0;                      // integral of x, the 6th network input (NN_OBS 6)
 #ifndef NN_I_MAX
 #define NN_I_MAX 0.5f                  // m*s, = I_MAX_X in nn_inputs.py (the PID's clamp)
+#endif
+#ifndef NN_ID
+#define NN_ID "none"                   // export_policy.py writes the weights' fingerprint
 #endif
 float aPrevSW = 0;                     // the swing-up network's previous action
 bool catchWithNN = false;              // swing/nnswing: the balancer that catches it
@@ -356,6 +359,7 @@ void handleCommand(const char* text) {
     r["magnet"] = magnetState();
     r["sg"] = tmc.SG_RESULT();           // StallGuard load reading (lower = more load)
     r["nn_trained"] = NN_TRAINED;
+    r["nn_id"] = NN_ID;                  // which network: compare with export_policy.py
     r["sw_trained"] = SW_TRAINED;
     r["catch"] = catchWithNN ? "nn" : "pid";
     r["nn_us"] = nnMicros;               // 0 until the network has run once
@@ -890,6 +894,8 @@ void setup() {
   Serial.printf("cart settings: HOME_END_X %.1f mm, X_SOFT_LIMIT %.1f mm, CART_DIR %+d, "
                 "PEND_DIR %+d, THETA_TRIM %.4f rad (are these yours?)\n",
                 HOME_END_X * 1000, X_SOFT_LIMIT * 1000, CART_DIR, PEND_DIR, THETA_TRIM);
+  Serial.printf("balancing network: %s, %d inputs (NN_ID; \"none\" = not trained)\n",
+                NN_ID, NN_OBS);
 
   prefs.begin("cartpole", false);
   pendDown = prefs.getFloat("pendDown", 0.0f);
