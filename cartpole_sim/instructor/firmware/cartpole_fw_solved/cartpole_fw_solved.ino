@@ -55,6 +55,11 @@
 //   {"cmd":"shadow","on":1}          also run the network and report its output
 //                                    without using it (RL deployment guide)
 //   {"cmd":"enc"}                    pendulum encoder diagnostics (AS5600)
+//   {"cmd":"res_w","o":0,"u":[...]}  residual network weights (residual.h) as float32 bit
+//                                    patterns, up to 12 per line from offset o; refused
+//                                    while nn balances
+//   {"cmd":"res","on":1,"noise":0.5} residual on/off, exploration noise in m/s^2 (std);
+//                                    "clear":1 zeroes the weights. Replies with res_id
 //
 // Encoder checks: every read checks that the AS5600 answered; ENC_FAIL_COUNT
 // failed reads in a row, or no magnet, is an encoder fault. pid, nn and swing
@@ -62,7 +67,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.3.9"
+#define FW_VERSION "1.4.1"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -87,6 +92,7 @@
 #endif
 #include "balance_pid.h"
 #include "mlp.h"
+#include "residual.h"
 #include "swingup.h"
 
 // ------------------------------------------------------------- hardware
@@ -141,6 +147,10 @@ float aCmd = 0;                        // controller acceleration (pid/nn/swing)
 float stepAccel = STEP_ACCEL;
 float nnAction = 0, aPrevNN = 0;
 float intXNN = 0;                      // integral of x, the 6th network input (NN_OBS 6)
+float nnObs[NN_OBS];                   // the inputs of the last runNetwork() (the residual uses them)
+bool resOn = false;                    // residual.h: add the residual network's correction
+float resNoise = 0;                    // m/s^2: exploration noise on the residual (std)
+float resAction = 0;                   // the residual's output this step, noise included, -1..1
 #ifndef NN_I_MAX
 #define NN_I_MAX 0.5f                  // m*s, = I_MAX_X in nn_inputs.py (the PID's clamp)
 #endif
@@ -363,6 +373,8 @@ void handleCommand(const char* text) {
     r["sw_trained"] = SW_TRAINED;
     r["catch"] = catchWithNN ? "nn" : "pid";
     r["nn_us"] = nnMicros;               // 0 until the network has run once
+    r["res_on"] = resOn; r["res_noise"] = resNoise;   // residual.h
+    r["res_id"] = res_id();
     JsonObject g = r["gains"].to<JsonObject>();
     g["kp"] = pid.g.kp; g["ki"] = pid.g.ki; g["kd"] = pid.g.kd;
     g["kpx"] = pid.g.kpx; g["kix"] = pid.g.kix; g["kdx"] = pid.g.kdx;
@@ -462,6 +474,23 @@ void handleCommand(const char* text) {
     shadow = (d["on"] | 0) != 0;
     intXNN = 0;
     reply("ok", "shadow");
+  } else if (!strcmp(cmd, "res_w")) {          // residual.h: weights, a slice at a time
+    if (mode == NN && armed) { reply("error", "res_w while nn balances"); return; }
+    // "u": each weight's float32 bit pattern as an integer. Exact, unlike parsing a
+    // decimal, which ArduinoJson does not round the way the PC does (res_id then differs).
+    int o = d["o"] | -1;
+    JsonArray v = d["u"];
+    if (o < 0 || v.isNull() || o + (int)v.size() > RES_N) { reply("error", "res_w range"); return; }
+    for (JsonVariant e : v) { uint32_t b = e.as<uint32_t>(); memcpy(&resP[o++], &b, 4); }
+    reply("ok", "res_w");
+  } else if (!strcmp(cmd, "res")) {            // residual.h: on/off, noise, clear
+    if (d["clear"] | 0) for (int i = 0; i < RES_N; i++) resP[i] = 0;
+    if (!d["on"].isNull()) resOn = (d["on"] | 0) != 0;
+    if (!d["noise"].isNull()) resNoise = constrain(d["noise"] | 0.0f, 0.0f, RES_A_MAX);
+    JsonDocument r;
+    r["res"] = resOn ? "on" : "off"; r["noise"] = resNoise;
+    r["res_id"] = res_id(); r["count"] = RES_N; r["a_max"] = RES_A_MAX;
+    sendJson(r);
   } else if (!strcmp(cmd, "enc")) {
     encCheck();
     JsonDocument r;
@@ -498,10 +527,13 @@ float runNetwork() {
 #else
   float obs[NN_OBS] = {x, v, theta, omega, aPrevNN};
 #endif
+  for (int i = 0; i < NN_OBS; i++) nnObs[i] = obs[i];
   float out = mlp_policy(obs);
   nnMicros = micros() - t0;
   return out;
 }
+
+float resUniform() { return (esp_random() >> 8) * (1.0f / 16777216.0f); }
 
 // The swing-up network's observation, EXACTLY as cartpole_swing_env.py builds it.
 float runSwingNetwork() {
@@ -677,7 +709,13 @@ void controlStep(float dt) {
       } else {
         nnAction = runNetwork();
         aCmd = nnAction * NN_A_MAX;
-        aPrevNN = nnAction;
+        if (resOn) {                   // residual.h: a correction, plus exploration noise
+          resAction = res_run(nnObs);
+          if (resNoise > 0) resAction += res_gauss(resUniform) * resNoise / RES_A_MAX;
+          resAction = constrain(resAction, -1.0f, 1.0f);
+          aCmd = constrain(aCmd + resAction * RES_A_MAX, -NN_A_MAX, NN_A_MAX);
+        }
+        aPrevNN = aCmd / NN_A_MAX;     // the action actually applied (= nnAction without a residual)
         vCmd = constrain(vCmd + aCmd * dt, -V_MAX, V_MAX);
       }
       if (kickTicks > 0) {             // a kick: push the speed command a bit further
@@ -700,6 +738,7 @@ void sendTelemetry() {
   d["vc"] = vCmd; d["a"] = aCmd;
   if (kickTicks > 0) d["k"] = kickA;   // a kick is acting this period
   if (shadow || mode == NN || mode == NNSWING) d["nn"] = nnAction;
+  if (mode == NN && resOn) d["r"] = resAction;   // residual.h: the residual's action
 #if NN_OBS > 5
   if (shadow || mode == NN) d["ix"] = intXNN;   // check_shadow.py rebuilds the input from it
 #endif
@@ -734,6 +773,7 @@ const char* HELP =
   "  pid | nn | swing     controller modes (need a zero)\n"
   "  nnswing              swing up with the network, then the PID catches\n"
   "  swing nn | nnswing nn   ...and the balancing network catches instead\n"
+  "  {\"cmd\":\"res\",...}    residual network (residual.h): on/off, noise, weights\n"
   "  {\"cmd\":...}          any JSON command, as real_cartpole.py sends\n";
 
 void serialMove(float mm, float mms) {
