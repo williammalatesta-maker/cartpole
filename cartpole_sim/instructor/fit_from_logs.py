@@ -98,9 +98,11 @@ def load_log(path, all_modes=False):
     if all_modes:
         use = np.ones(n_rows, bool)
     else:
-        armed = col("armed")
+        # real logs write armed as True/False, simulated ones as 1/0
+        armed = np.array([str(v).strip().lower() in ("true", "1", "1.0")
+                          for v in d.get("armed", [""] * n_rows)])
         modes = d.get("mode", [""] * n_rows)
-        use = (armed > 0.5) & np.array([m in ("pid", "nn") for m in modes])
+        use = armed & np.array([m in ("pid", "nn") for m in modes])
     # consecutive control steps: "n" counts them (real logs); else by the clock
     if "n" in d and isinstance(d["n"][0], float):
         step_ok = np.diff(col("n")) == 1
