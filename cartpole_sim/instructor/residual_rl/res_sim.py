@@ -1,6 +1,6 @@
 """
 res_sim.py: the simulated cart-pole running nn mode with a residual, step for step as
-firmware 1.4.0 does it. The trainer warms its critic up here, and --sim runs of
+firmware 1.4.1 does it. The trainer warms its critic up here, and --sim runs of
 cart_residual.py make logs in the real format from it (to test the whole loop).
 
 Model: the reference cart (instructor/reference_model/scene.xml) with the values the

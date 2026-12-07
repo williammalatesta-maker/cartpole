@@ -1,6 +1,6 @@
 """
 cart_residual.py: send a residual to the cart-pole and collect training runs with it
-(firmware 1.4.0 or later, residual.h). Instructor tool.
+(firmware 1.4.1 or later, residual.h). Instructor tool.
 
     python cart_residual.py upload  --port COM5 --weights runs/v3res/residual.json
     python cart_residual.py collect --port COM5 --weights runs/v3res/residual.json --seconds 60
@@ -43,8 +43,8 @@ def load_weights(path):
 def upload(cp, doc, flat):
     st = cp.status()
     ver = tuple(int(p) for p in str(st.get("version", "0")).split(".")[:2] if p.isdigit())
-    if ver < (1, 4):
-        raise SystemExit(f"firmware {st.get('version')} has no residual: flash 1.4.0 or later")
+    if ver < (1, 4) or str(st.get("version")) == "1.4.0":
+        raise SystemExit(f"firmware {st.get('version')} cannot take this upload: flash 1.4.1 or later")
     if st.get("nn_id") != doc.get("nn_id"):
         raise SystemExit(f"the board's network is {st.get('nn_id')}, but this residual was "
                          f"trained on {doc.get('nn_id')}: flash the right nn_policy.h first")
@@ -54,7 +54,7 @@ def upload(cp, doc, flat):
         raise SystemExit(f"the firmware expects {r.get('count')} weights, this file has {len(flat)} "
                          "(RES_H or the network's input count differ)")
     for o in range(0, len(flat), CHUNK):
-        cp.send(cmd="res_w", o=o, v=[float(f"{v:.9g}") for v in flat[o:o + CHUNK]])
+        cp.send(cmd="res_w", o=o, u=[int(b) for b in flat[o:o + CHUNK].view(np.uint32)])
         cp._wait_reply("ok")
     cp.send(cmd="res")
     r = cp._wait_reply("res")

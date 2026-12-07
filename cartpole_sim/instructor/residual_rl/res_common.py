@@ -2,7 +2,7 @@
 res_common.py: what the residual trainer, the simulation and the firmware must agree
 on: the reward, the observation, the residual network's shape and its flat weight order.
 
-The firmware side is residual.h (firmware 1.4.0). In nn mode with the residual on:
+The firmware side is residual.h (firmware 1.4.1). In nn mode with the residual on:
     a = base(obs) * A_MAX + residual(obs) * RES_A_MAX     (clamped to +-A_MAX)
 and the base network's "previous action" input is that applied a / A_MAX.
 """

@@ -1,5 +1,5 @@
 // residual.h: a small correction network on top of the balancing network, trained
-// on the real cart-pole (instructor/residual_rl/). Instructor extension, firmware 1.4.0.
+// on the real cart-pole (instructor/residual_rl/). Instructor extension, firmware 1.4.1.
 //
 // In nn mode, with the residual on:
 //     a = base(obs) * NN_A_MAX + (residual(obs) + noise) * RES_A_MAX,

@@ -55,8 +55,9 @@
 //   {"cmd":"shadow","on":1}          also run the network and report its output
 //                                    without using it (RL deployment guide)
 //   {"cmd":"enc"}                    pendulum encoder diagnostics (AS5600)
-//   {"cmd":"res_w","o":0,"v":[...]}  residual network weights (residual.h), up to 12
-//                                    per line from offset o; refused while nn balances
+//   {"cmd":"res_w","o":0,"u":[...]}  residual network weights (residual.h) as float32 bit
+//                                    patterns, up to 12 per line from offset o; refused
+//                                    while nn balances
 //   {"cmd":"res","on":1,"noise":0.5} residual on/off, exploration noise in m/s^2 (std);
 //                                    "clear":1 zeroes the weights. Replies with res_id
 //
@@ -66,7 +67,7 @@
 // controller stops with {"fault":"encoder"}.
 // Firmware version: printed at startup, by "version", and in ping/status replies.
 // Change it whenever the firmware changes, so you can tell which build is on the board.
-#define FW_VERSION "1.4.0"
+#define FW_VERSION "1.4.1"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -475,10 +476,12 @@ void handleCommand(const char* text) {
     reply("ok", "shadow");
   } else if (!strcmp(cmd, "res_w")) {          // residual.h: weights, a slice at a time
     if (mode == NN && armed) { reply("error", "res_w while nn balances"); return; }
+    // "u": each weight's float32 bit pattern as an integer. Exact, unlike parsing a
+    // decimal, which ArduinoJson does not round the way the PC does (res_id then differs).
     int o = d["o"] | -1;
-    JsonArray v = d["v"];
+    JsonArray v = d["u"];
     if (o < 0 || v.isNull() || o + (int)v.size() > RES_N) { reply("error", "res_w range"); return; }
-    for (JsonVariant e : v) resP[o++] = e.as<float>();
+    for (JsonVariant e : v) { uint32_t b = e.as<uint32_t>(); memcpy(&resP[o++], &b, 4); }
     reply("ok", "res_w");
   } else if (!strcmp(cmd, "res")) {            // residual.h: on/off, noise, clear
     if (d["clear"] | 0) for (int i = 0; i < RES_N; i++) resP[i] = 0;

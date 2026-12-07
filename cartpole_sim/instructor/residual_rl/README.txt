@@ -7,11 +7,11 @@ at exactly zero, so round 1 runs v3 unchanged.
 
 Files
   res_common.py      reward, inputs, residual shape: what PC and firmware share
-  res_sim.py         the simulated cart running nn mode + residual, as firmware 1.4.0
+  res_sim.py         the simulated cart running nn mode + residual, as firmware 1.4.1
   res_logs.py        a real log -> training transitions
   train_residual.py  TD3+BC: init (simulation warm-up), round (train on real logs), eval
   cart_residual.py   upload a residual, collect runs with it (or --sim, for testing)
-Firmware 1.4.0: firmware/cartpole_fw/ (student sketch) and
+Firmware 1.4.1: firmware/cartpole_fw/ (student sketch) and
 instructor/firmware/cartpole_fw_solved/ (ready to flash), both with residual.h.
 
 Before the first round
