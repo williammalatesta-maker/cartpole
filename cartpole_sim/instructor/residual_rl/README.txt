@@ -11,11 +11,13 @@ Files
   res_logs.py        a real log -> training transitions
   train_residual.py  TD3+BC: init (simulation warm-up), round (train on real logs), eval
   cart_residual.py   upload a residual, collect runs with it (or --sim, for testing)
-Firmware 1.4.0: cartpole_fw.ino + residual.h. Keep your own config.h and nn_policy.h.
+Firmware 1.4.0: firmware/cartpole_fw/ (student sketch) and
+instructor/firmware/cartpole_fw_solved/ (ready to flash), both with residual.h.
 
 Before the first round
-  1. Flash firmware 1.4.0 with v3's nn_policy.h (NN_ID 5f492800). It behaves as 1.3.9
-     until a residual is switched on.
+  1. In instructor/firmware/cartpole_fw_solved/, replace nn_policy.h with v3's
+     (instructor/trained_friction_v3/nn_policy.h, NN_ID 5f492800) and config.h with your
+     own, then flash it. It behaves as 1.3.9 until a residual is switched on.
   2. From cartpole_sim/instructor/residual_rl/:
        python train_residual.py init --base ../trained_friction_v3/policy_weights.npz --dir runs/v3res
      About 4 minutes. It warms the critic up in the simulation and saves a zero residual.
