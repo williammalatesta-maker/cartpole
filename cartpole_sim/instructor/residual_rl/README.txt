@@ -30,10 +30,12 @@ Each round (about 2-3 minutes on the cart, then a minute of training)
   4. python train_residual.py round --dir runs/v3res logs/res_<time>.csv --eval
      Prints how big the residual has become on the real states, and with --eval how
      base + residual does in the simulation.
-  5. Score the new residual without noise:
-       python cart_residual.py upload --port COM5 --weights runs/v3res/residual.json
-       then {"cmd":"res","on":1,"noise":0} and the usual 30 s nn run + kick ladder.
-       Compare sway, 5-20 Hz jitter and kick margin with v3 alone (0.97 mm, 0.31, 6 m/s^2).
+  5. Score the new residual without noise (quiet hold + kick ladder, as compare_controllers.py):
+       python cart_residual.py score --port COM5 --weights runs/v3res/residual.json
+     Once, for the baseline: the same with --weights none (v3 alone).
+     Compare the two: python ../../compare_controllers.py --report logs/compare_real_v3_*.json
+     logs/compare_real_res*.json (sway, 5-20 Hz jitter, kick margin; v3 earlier: 0.97 mm,
+     0.31, 6 m/s^2).
   Repeat 3-5 for 5-10 rounds (the test above used 5 x 2 min). Keep every round_N.json; go back to the best one.
 
 Stop a round when

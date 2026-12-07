@@ -5,7 +5,14 @@ cart_residual.py: send a residual to the cart-pole and collect training runs wit
     python cart_residual.py upload  --port COM5 --weights runs/v3res/residual.json
     python cart_residual.py collect --port COM5 --weights runs/v3res/residual.json --seconds 60
     python cart_residual.py collect --sim --weights runs/v3res/residual.json --seconds 60
+    python cart_residual.py score   --port COM5 --weights runs/v3res/residual.json
     python cart_residual.py off     --port COM5          (residual off, noise 0)
+
+score: uploads the residual, turns it on WITHOUT noise, and runs compare_controllers.py's
+nn test (quiet hold, then the kick ladder) in the same connection, so the weights cannot
+be lost to a board reset in between. Saves logs/compare_nn_real_res_<time>.csv and .json;
+compare with v3 alone: python compare_controllers.py --report <v3 json> <this json>.
+--weights none scores v3 alone (residual off) the same way.
 
 collect: uploads the residual, turns it on with exploration noise (--noise, m/s^2),
 switches to nn mode and waits for you to lift the pendulum to upright (it arms
@@ -134,9 +141,40 @@ def collect_sim(a, doc, flat):
     return rows
 
 
+def score(a, doc, flat):
+    import compare_controllers as cc
+    from real_cartpole import RealCartPole, save_csv as save_real
+    cp = RealCartPole(a.port)
+    if doc is None:
+        cp.send(cmd="res", on=0, noise=0); cp._wait_reply("res")
+        tag = "v3"
+        print("residual OFF: scoring the base network alone")
+    else:
+        upload(cp, doc, flat)
+        cp.send(cmd="res", on=1, noise=0)
+        r = cp._wait_reply("res")
+        tag = f"res{r['res_id']:08x}"
+        print(f"residual ON, no noise (res_id {r['res_id']:08x})")
+    cp.ensure_homed()
+    cp.stream(200)
+    rows = cc.run_real(cp, "nn")
+    cp.send(cmd="res", on=0, noise=0); cp._wait_reply("res")
+    cp.close()
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    save_real(rows, f"logs/compare_nn_real_{tag}_{stamp}.csv")
+    res = cc.analyze(rows, "nn")
+    res["label"] = f"nn {tag}"
+    cc.print_table([res], f"real: nn with {tag}")
+    path = f"logs/compare_real_{tag}_{stamp}.json"
+    slim = {k: v for k, v in res.items() if k not in ("t", "th", "label")}
+    with open(path, "w") as f:
+        json.dump({"where": "real", "stamp": stamp, "gains": {}, "results": [slim]}, f, indent=1)
+    print(f"saved {path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    ap.add_argument("what", choices=["upload", "collect", "off"])
+    ap.add_argument("what", choices=["upload", "collect", "score", "off"])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--port", help="COM5, /dev/ttyUSB0, ... ('auto' finds it)")
     g.add_argument("--sim", action="store_true", help="collect on res_sim.py instead")
@@ -156,7 +194,12 @@ def main():
         print(cp._wait_reply("res"))
         return
     if not a.weights:
-        raise SystemExit("--weights residual.json is needed")
+        raise SystemExit("--weights residual.json is needed (score: or --weights none)")
+    if a.what == "score":
+        a.port = port
+        if a.weights == "none":
+            return score(a, None, None)
+        return score(a, *load_weights(a.weights))
     doc, flat = load_weights(a.weights)
     if a.what == "upload":
         from real_cartpole import RealCartPole
