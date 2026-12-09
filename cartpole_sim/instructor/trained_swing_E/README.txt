@@ -15,4 +15,8 @@ Sim at damping x5, v3 balancer catching, 30 randomized 15 s runs:
 Caveat: the sim did not flag D's stalled arrival either, so the real cart decides.
 
 Real: C 1/1 (129 mm). D 1/2 (112 mm; miss = stalled arrival, v3 let go).
+REAL E (nnswing_real_20261209_174527.csv): success, 1 of 1. Board outputs match
+  these weights (median diff 6e-7). Caught at 2.57 s at 1.48 rad/s. Largest |x|
+  during the swing 112 mm (C 129). v3 then balanced 27 s: max |x| 20 mm,
+  x 4.0 mm RMS (0.2-0.7 Hz sway 2.6 mm; C's run 2.2, D's 6.2), lean 0.26 deg RMS.
 First weight of SW_W1: 9.38794389e-02f  (C 1.28030822e-01f, D 8.06212574e-02f)
