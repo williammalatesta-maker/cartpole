@@ -21,8 +21,8 @@ FILES
 
   A ready-to-flash firmware:
   firmware/cartpole_fw_solved/   The full sketch with the solved balance_pid.h,
-                            swingup.h and the trained_example networks
-                            (balancing and swing-up). Open
+                            swingup.h, the trained_example balancing network
+                            and the trained_swing_C swing-up network. Open
                             cartpole_fw_solved.ino in the Arduino IDE. Good for
                             checking the hardware before students' code exists.
                             Retrain and re-export once the model is verified.
@@ -32,6 +32,9 @@ FILES
       eval_episode.png
     and a swing-up network (train_policy.py --swing, 3M steps, seed 1):
       swing_model.zip, swing_weights.npz, nn_swing.h, swing_test_vectors.h
+      Superseded on the real cart-pole by trained_swing_C (trained on the
+      measured pendulum), which the solved firmware now uses; see also
+      trained_swing_D and trained_swing_E (less rail).
       In the simulation with the PID of section 11.4 catching it:
       python evaluate_swing.py --weights instructor/trained_example/swing_weights.npz
           --pid instructor/pid_balance.py  -> 49/50 caught and balanced,
