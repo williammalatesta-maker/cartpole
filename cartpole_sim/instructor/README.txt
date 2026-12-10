@@ -27,18 +27,15 @@ FILES
                             checking the hardware before students' code exists.
                             Retrain and re-export once the model is verified.
 
-  trained_example/          A network trained on the PLACEHOLDER model:
-      best_model.zip, policy_weights.npz, nn_policy.h, policy_test_vectors.h,
-      eval_episode.png
-    and a swing-up network (train_policy.py --swing, 3M steps, seed 1):
-      swing_model.zip, swing_weights.npz, nn_swing.h, swing_test_vectors.h
-      In the simulation with the PID of section 11.4 catching it:
-      python evaluate_swing.py --weights instructor/trained_example/swing_weights.npz
-          --pid instructor/pid_balance.py  -> 49/50 caught and balanced,
-          caught after 3.6 s on average. With --catch nn (the balancing
-          network catches it): 48/50; both failures reached the rail after the catch.
-    Good for checking the export/shadow/deploy pipeline. Retrain after the
-    model verification guide before trusting it on the real cart-pole.
+  trained_example/          The course networks, tested on the reference cart-pole
+                            (README.txt there has the real-cart results):
+      balancing: trained_friction_v3 (NN_ID 5f492800, 6 inputs with int_x)
+          best_model.zip, policy_weights.npz, nn_policy.h, policy_test_vectors.h
+      swing-up: swing net E
+          swing_model.zip, swing_weights.npz, nn_swing.h, swing_test_vectors.h
+  trained_example_original/ The earlier 5-input balancing network (cf3e7600) and
+                            swing-up network, trained before the pivot friction
+                            and big-swing damping were measured.
 
 Run a solution from the main folder without copying it, e.g.
     python instructor/pid_balance.py --plot      (or --push, --gains ..., ...)
@@ -140,7 +137,7 @@ WORKED NUMBERS (placeholder model, l_e = I/(m l_cg) = 0.2018 m)
 SIMULATION-FIRST ROUTE (WIDE_RANDOMIZATION = True)
   Tested with pushes, 1.5M steps: evaluate_policy.py with wide ranges 97/100,
   RMS lean 0.60 deg, max |x| 45 mm (worst 94), 15/20 pushes: weaker; train longer.
-  The trained_example network was trained with the NORMAL ranges.
+  The original trained_example network was trained with the NORMAL ranges.
 
 HOMING
   Firmware: StealthChop at HOME_CURRENT_MA (300 mA), 30 mm/s toward the HOME_DIR end

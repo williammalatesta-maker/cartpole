@@ -60,16 +60,16 @@ OBS_NAMES = ["x", "v", "theta", "omega", "a_prev"]
 # firmware (1.3.8 and later) adds it when the exported network has 6 inputs.
 INTEGRAL_INPUT = False
 
-# Cart-speed penalty, W_SPEED * min((v / 0.2 m/s)^2, 1). 0 trains trained_example's reward.
+# Cart-speed penalty, W_SPEED * min((v / 0.2 m/s)^2, 1). 0 trains the original trained_example's reward.
 # It damps the slow centering motion: kdx up, kpx down (network_gains.py, lqr_reward.py).
 # Capped at 1 so fast moves during pushes can't make an upright step negative.
 W_SPEED = 0.0
-W_EFFORT = 0.05       # weight of the a^2 effort term (0.05: trained_example)
-W_JERK = 0.5          # weight of the (a - a_prev)^2 jerk term (0.5: trained_example)
+W_EFFORT = 0.05       # weight of the a^2 effort term (0.05: original trained_example)
+W_JERK = 0.5          # weight of the (a - a_prev)^2 jerk term (0.5: original trained_example)
 # Per-episode sensor delay: SENSOR_DELAY plus this many 5 ms periods (times the
-# randomization width). (-0.4, 0.6): trained_example.
+# randomization width). (-0.4, 0.6): original trained_example.
 SENSOR_DELAY_SPREAD = (-0.4, 0.6)
-W_CENTER = 0.3        # weight of the (x / 0.10 m)^2 centering term (0.3: trained_example)
+W_CENTER = 0.3        # weight of the (x / 0.10 m)^2 centering term (0.3: original trained_example)
 if INTEGRAL_INPUT:
     OBS_SCALE = np.append(OBS_SCALE, np.float32(2.0))   # +-0.5 m*s (the clamp) -> +-1
     OBS_NAMES = OBS_NAMES + ["int_x"]

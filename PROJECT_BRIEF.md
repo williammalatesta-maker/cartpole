@@ -100,7 +100,7 @@ standing-still sway vs kix: 0.05 → 9.3 mm, 0.10 → 3.4 mm, 0.15 → 0.6 mm RM
 x, clamped ±0.5 m·s like the PID's), all × `OBS_SCALE`. Built one way everywhere by
 `nn_inputs.py`; firmware ≥ 1.3.8 adds `int_x` when `nn_policy.h` has `NN_OBS 6`.
 
-**Instructor `cartpole_env.py` settings** (defaults reproduce `trained_example`):
+**Instructor `cartpole_env.py` settings** (defaults reproduce the original 5-input network, now `trained_example_original`):
 `INTEGRAL_INPUT` False, `PIVOT_FRICTION` None, `W_CENTER` 0.3, `W_SPEED` 0, `W_EFFORT`
 0.05, `W_JERK` 0.5, `SENSOR_DELAY_SPREAD` (−0.4, 0.6), `KICK_A` (2, 10), `FLICK_OMEGA`
 (0.3, 1.5), `PUSH_EVERY` (1.5, 3.5). Reward: 1 − 0.5(θ/0.2)² − W_CENTER(x/0.1)² −
@@ -135,27 +135,27 @@ board's network differs from the local `policy_weights.npz`.
 
 | Folder | NN_ID | Inputs | Notes |
 |---|---|---|---|
-| `trained_example` | cf3e7600 | 5 | course network; in the solved firmware; sways 7.6 mm on the real cart |
+| `trained_example` | 5f492800 | 6 | course network since 10 Dec: copy of v3, in the solved firmware with swing net E |
+| `trained_example_original` | cf3e7600 | 5 | the previous course network; sways 7.6 mm on the real cart |
 | `trained_integral` | 5ba75e4c | 6 | sways like trained_example (7.1 mm real) |
 | `trained_friction_experimental` | ee61b01a | 6 | real: sway 0.5 mm, jitter high; sim pushes 3/20 |
 | `trained_friction_v2` | 0d5031b5 | 6 | W_JERK 2.0, wider delay spread; sim sway 1.7 mm, pushes 18/20; kp 74, kd 11.2 |
-| `trained_friction_v3` | 5f492800 | 6 | v2 + gentler, rarer pushes; kp 60, kd 11.5, kdx/kpx 0.79; sim accel 0.52, pushes 17/20 |
+| `trained_friction_v3` | 5f492800 | 6 | v2 + gentler, rarer pushes; kp 60, kd 11.5, kdx/kpx 0.79; real: sway 0.97 mm, jitter 0.31, kick margin 6 |
 
 Each folder's README has its recipe; `finetune.py` and `score.py` are in v2 and v3.
 
 ## Open threads
 
-- **Test v2 and v3 on the real cart** (shadow check, 30 s `nn` run, kick ladder with
-  `compare_controllers.py --port COM5 --only nn`). Compare sway and 5-20 Hz jitter with
-  the experimental network (0.5 mm, 0.46) and the PID (0.6 mm, 0.10).
-- If still too jittery: target kd (for example a reward term on ω), keeping the gentle
-  pushes.
-- Decide which network becomes the course's `trained_example`, and whether the friction
-  fine-tune (small exploration noise on stiff friction) belongs in the RL guide.
+- **Done (3-10 Dec):** v2 and v3 tested on the real cart. v2 swayed 7.6 mm; v3 0.97 mm
+  (jitter 0.31, kick margin 6). Cutting jitter (W_JERK 50, `trained_friction_v4`, PR #1)
+  gave PID-level jitter (0.10) but 6.3 mm sway. v3 became `trained_example` with its
+  jitter left as is, and swing net E its swing-up network.
+- Still open: whether the friction fine-tune (small exploration noise on stiff friction)
+  belongs in the RL guide.
 - Firmware 1.3.8/1.3.9 builds were checked on the real board by the user; no ESP32
   toolchain is reachable from the cloud workspace.
 - Guides still quote kix 0.10 as the PID worked example (the solved code uses 0.15).
-- Not taken up: retrain the swing-up network (`nn_swing.h` is a placeholder); make
-  `zero_pend` average and refuse while the pendulum moves; a user-pendulum student model;
+- Not taken up: make `zero_pend` average and refuse while the pendulum moves; a
+  user-pendulum student model;
   the guide feedback in the user's notes (sections 4.7, 6, 7.2, 8.6, 10.2-10.3, 11.5,
   12.6).
